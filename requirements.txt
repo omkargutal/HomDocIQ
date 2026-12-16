@@ -1,0 +1,14 @@
+fastapi
+uvicorn
+sqlalchemy>=2
+alembic
+psycopg[binary]
+pydantic>=2
+openpyxl
+python-docx
+pypdf
+unstructured[pdf,docx,doc,xlsx,msg,image]
+pytest
+httpx
+remotezip
+msal

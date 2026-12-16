@@ -1,0 +1,21 @@
+# client data, reports and secrets must never be committed
+data/
+*.zip
+*.xlsx
+*.xls
+*.csv
+*.db
+*.log
+*.pdf
+.env
+.env.*
+!.env.example
+onedrive_token.json
+
+# tools and caches
+.venv/
+__pycache__/
+.pytest_cache/
+node_modules/
+.next/
+.DS_Store

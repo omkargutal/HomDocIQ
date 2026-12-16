@@ -1,0 +1,15 @@
+# Optional PostgreSQL for later. The application itself runs directly on the Mac,
+# next to Ollama, Tesseract and LibreOffice. Set POSTGRES_PASSWORD in a .env file.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: homdoc
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+      POSTGRES_DB: homdoc
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+volumes:
+  pgdata:
