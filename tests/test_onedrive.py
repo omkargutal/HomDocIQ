@@ -97,3 +97,28 @@ def test_locations():
         onedrive._remote_path("onedrive:/../secret.zip")
     with pytest.raises(onedrive.OneDriveError):
         onedrive.to_remote("/tmp/x.zip")
+
+
+def test_work_account_sync_folder_and_status(tmp_path, monkeypatch):
+    cloud = tmp_path / "Library" / "CloudStorage"
+    (cloud / "OneDrive-Personal").mkdir(parents=True)
+    (cloud / "OneDrive-SCIKIQ").mkdir()
+    monkeypatch.setattr(onedrive.Path, "home", lambda: tmp_path)
+    monkeypatch.delenv("ONEDRIVE_SYNC_FOLDER", raising=False)
+    monkeypatch.setattr(onedrive, "WORK", True)
+    assert onedrive._sync_folder().name == "OneDrive-SCIKIQ"
+    monkeypatch.setattr(onedrive, "WORK", False)
+    assert onedrive._sync_folder().name == "OneDrive-Personal"
+    monkeypatch.setenv("ONEDRIVE_SYNC_FOLDER", str(tmp_path / "elsewhere"))
+    assert onedrive._sync_folder() == tmp_path / "elsewhere"
+
+    monkeypatch.setattr(onedrive, "_graph", lambda url: {"driveType": "business",
+                                                         "owner": {"user": {"displayName": "Made Up"}}})
+    assert onedrive.status() == {"owner": "Made Up", "kind": "work OneDrive", "work": True}
+
+
+def test_sign_in_problems_in_plain_words():
+    assert "IT admin must approve" in onedrive._sign_in_problem(
+        {"error_description": "AADSTS65001: The user or administrator has not consented"})
+    assert "not allowed" in onedrive._sign_in_problem({"error_description": "AADSTS50020: User account from identity provider"})
+    assert onedrive._sign_in_problem({}) == "Sign-in failed"

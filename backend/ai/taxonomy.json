@@ -1,0 +1,2584 @@
+{
+ "version": 1,
+ "note": "Document classification list. Output label = Group (Type). Edit here; the app checks this file when it starts. Rule fields: where=all|head|paired, min_hits, patterns (regex, lower-case text), require/exclude (optional), sample (used by tests).",
+ "groups": [
+  "Loan documents",
+  "Land records",
+  "Foreclosure documents",
+  "Bankruptcy",
+  "Court pleadings",
+  "Servicer statements and letters",
+  "Information requests",
+  "Attorney correspondence",
+  "Correspondence",
+  "Securitization documents",
+  "Ownership and MERS lookups",
+  "Audit and expert reports",
+  "Borrower papers",
+  "Insurance documents",
+  "Agreements and authorizations",
+  "Billing and payments",
+  "Research and articles",
+  "Working papers",
+  "Support files",
+  "Other"
+ ],
+ "types": [
+  {
+   "group": "Loan documents",
+   "type": "Closing Disclosure",
+   "aliases": [
+    "Closing Disclosure (CD)",
+    "CD"
+   ],
+   "rule": {
+    "where": "paired",
+    "min_hits": 4,
+    "patterns": [
+     "this form is a statement of final loan terms",
+     "closing information",
+     "disbursement date",
+     "summaries of transactions",
+     "calculating cash to close",
+     "loan calculations",
+     "borrower.paid",
+     "settlement agent"
+    ],
+    "sample": "This form is a statement of final loan terms and closing costs. Closing Information. Disbursement Date 1/2/2026. Settlement Agent: Title Co. Summaries of Transactions. Loan Calculations.",
+    "paired_with": "Loan Estimate",
+    "heading": "closing disclosure"
+   }
+  },
+  {
+   "group": "Loan documents",
+   "type": "Loan Estimate",
+   "aliases": [
+    "Loan Estimate (LE)",
+    "LE"
+   ],
+   "rule": {
+    "where": "paired",
+    "min_hits": 3,
+    "patterns": [
+     "save this loan estimate to compare",
+     "\\bin 5 years\\b",
+     "other considerations",
+     "by signing, you are only confirming that you have received this form",
+     "estimated closing costs includes",
+     "before closing, your interest rate",
+     "\\bcomparisons\\b.{0,80}use these measures"
+    ],
+    "sample": "Save this Loan Estimate to compare with your Closing Disclosure. In 5 years you will have paid. Other Considerations apply.",
+    "paired_with": "Closing Disclosure",
+    "heading": "loan estimate"
+   }
+  },
+  {
+   "group": "Loan documents",
+   "type": "HUD-1 Settlement Statement",
+   "aliases": [
+    "Settlement Statement",
+    "HUD-1"
+   ],
+   "rule": {
+    "where": "all",
+    "min_hits": 3,
+    "patterns": [
+     "settlement statement",
+     "hud-?1\\b",
+     "b\\. type of loan",
+     "gross amount due from borrower",
+     "settlement charges"
+    ],
+    "sample": "A. Settlement Statement (HUD-1). B. Type of Loan. Gross amount due from borrower. Settlement charges."
+   }
+  },
+  {
+   "group": "Loan documents",
+   "type": "Good Faith Estimate",
+   "aliases": [
+    "Good Faith Estimate (GFE)",
+    "GFE"
+   ],
+   "rule": {
+    "where": "all",
+    "min_hits": 3,
+    "patterns": [
+     "good faith estimate",
+     "your adjusted origination charges",
+     "important dates",
+     "summary of your loan",
+     "these estimates are provided"
+    ],
+    "sample": "Good Faith Estimate. Important dates. Summary of your loan. These estimates are provided to you."
+   }
+  },
+  {
+   "group": "Loan documents",
+   "type": "Truth in Lending Disclosure",
+   "aliases": [
+    "Truth in Lending (TIL) Disclosure",
+    "TIL Disclosure",
+    "Federal Truth in Lending Disclosure Statement"
+   ],
+   "rule": {
+    "where": "all",
+    "min_hits": 3,
+    "patterns": [
+     "cost of your credit",
+     "credit will cost you",
+     "amount of credit",
+     "amount you will",
+     "(made|making) all payments as scheduled",
+     "payment sc\\w{0,3}dule wil",
+     "lending disclosure stat",
+     "commitment t\\w lend"
+    ],
+    "sample": "Federal Truth-in-Lending Disclosure Statement. The cost of your credit as a yearly rate. The dollar amount the credit will cost you. The amount of credit provided to you. Assuming you make all payments as scheduled."
+   }
+  },
+  {
+   "group": "Loan documents",
+   "type": "Loan Application",
+   "aliases": [
+    "Uniform Loan Application (1003)",
+    "Uniform Residential Loan Application",
+    "Form 1003"
+   ],
+   "rule": {
+    "where": "all",
+    "min_hits": 2,
+    "patterns": [
+     "uniform residential loan application",
+     "type of mortgage and terms of loan",
+     "borrower information",
+     "monthly income",
+     "form 1003"
+    ],
+    "sample": "Uniform Residential Loan Application. Type of Mortgage and Terms of Loan. Borrower information. Monthly income."
+   }
+  },
+  {
+   "group": "Loan documents",
+   "type": "Note",
+   "aliases": [
+    "Promissory Note",
+    "Adjustable Rate Note",
+    "Fixed Rate Note",
+    "InterestFirst Note",
+    "Balloon Note",
+    "Fixed/Adjustable Rate Note",
+    "Commercial Promissory Note"
+   ],
+   "rule": {
+    "where": "all",
+    "min_hits": 2,
+    "patterns": [
+     "borrower.s promise to pay",
+     "in return for a loan that i have received",
+     "\\bnote holder\\b"
+    ],
+    "sample": "NOTE. 1. Borrower's Promise to Pay. In return for a loan that I have received, I promise to pay U.S. $210,000.00 to the Note Holder."
+   }
+  },
+  {
+   "group": "Loan documents",
+   "type": "Deed of Trust",
+   "aliases": [],
+   "rule": {
+    "where": "all",
+    "min_hits": 2,
+    "patterns": [
+     "words used in multiple sections of this document",
+     "transfer of rights in the property",
+     "this security instrument",
+     "borrower covenants"
+    ],
+    "sample": "DEED OF TRUST. Words used in multiple sections of this document. Transfer of Rights in the Property. Lender is the beneficiary under this Security Instrument. Trustee holds power of sale.",
+    "require": [
+     "beneficiary under this security instrument",
+     "trustee.{0,200}power of sale",
+     "\\bgrantor\\b.{0,200}\\btrustee\\b"
+    ]
+   }
+  },
+  {
+   "group": "Loan documents",
+   "type": "Mortgage",
+   "aliases": [
+    "Mortgage / Deed of Trust",
+    "Security Instrument"
+   ],
+   "rule": {
+    "where": "all",
+    "min_hits": 2,
+    "patterns": [
+     "words used in multiple sections of this document",
+     "transfer of rights in the property",
+     "this security instrument",
+     "borrower covenants"
+    ],
+    "sample": "MORTGAGE. Words used in multiple sections of this document. Transfer of Rights in the Property. This Security Instrument secures the Note.",
+    "exclude": [
+     "beneficiary under this security instrument",
+     "\\bgrantor\\b.{0,200}\\btrustee\\b"
+    ]
+   }
+  },
+  {
+   "group": "Loan documents",
+   "type": "Rider",
+   "aliases": [
+    "Rider to Note/Mortgage",
+    "Adjustable Rate Rider",
+    "Condominium Rider",
+    "Planned Unit Development Rider",
+    "Second Home Rider",
+    "1-4 Family Rider",
+    "Balloon Rider",
+    "Prepayment Rider"
+   ],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "(adjustable rate|condominium|planned unit development|prepayment|balloon|1-4 family|second home) rider"
+    ],
+    "sample": "ADJUSTABLE RATE RIDER (LIBOR Six-Month Index) THIS ADJUSTABLE RATE RIDER is made this day and is incorporated into the Security Instrument."
+   }
+  },
+  {
+   "group": "Loan documents",
+   "type": "Notice of Right to Cancel",
+   "aliases": [
+    "Right to Cancel"
+   ],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "notice of right to (cancel|rescind)",
+     "right to cancel"
+    ],
+    "sample": "NOTICE OF RIGHT TO CANCEL. You have a right to cancel this transaction."
+   }
+  },
+  {
+   "group": "Loan documents",
+   "type": "Loan Modification Agreement",
+   "aliases": [
+    "Modification Agreement",
+    "Home Affordable Modification Agreement"
+   ],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "(loan )?modification agreement",
+     "home affordable modification"
+    ],
+    "sample": "LOAN MODIFICATION AGREEMENT (Providing for Fixed Interest Rate) between Borrower and Lender."
+   }
+  },
+  {
+   "group": "Loan documents",
+   "type": "Appraisal Report",
+   "aliases": [
+    "Appraisal"
+   ],
+   "rule": {
+    "where": "all",
+    "min_hits": 1,
+    "patterns": [
+     "uniform residential appraisal report",
+     "sales comparison approach"
+    ],
+    "sample": "Uniform Residential Appraisal Report. Sales Comparison Approach to value."
+   }
+  },
+  {
+   "group": "Loan documents",
+   "type": "Prepayment Note Addendum",
+   "aliases": [
+    "Prepayment Charge Addendum"
+   ]
+  },
+  {
+   "group": "Loan documents",
+   "type": "Prepayment Fee Notice",
+   "aliases": []
+  },
+  {
+   "group": "Loan documents",
+   "type": "Home Equity Line of Credit Agreement",
+   "aliases": [
+    "HELOC Agreement",
+    "Home Equity Credit Line Agreement"
+   ]
+  },
+  {
+   "group": "Loan documents",
+   "type": "HELOC Addendum",
+   "aliases": [
+    "Billing Rights Addendum"
+   ]
+  },
+  {
+   "group": "Loan documents",
+   "type": "Itemization of Amount Financed",
+   "aliases": []
+  },
+  {
+   "group": "Loan documents",
+   "type": "Loan Approval Letter",
+   "aliases": [
+    "Commitment Letter",
+    "Loan Commitment"
+   ]
+  },
+  {
+   "group": "Loan documents",
+   "type": "Conditions Addendum",
+   "aliases": []
+  },
+  {
+   "group": "Loan documents",
+   "type": "Closing Instructions",
+   "aliases": []
+  },
+  {
+   "group": "Loan documents",
+   "type": "Compliance Agreement",
+   "aliases": []
+  },
+  {
+   "group": "Loan documents",
+   "type": "Correction Agreement",
+   "aliases": [
+    "Limited Power of Attorney Correction Agreement"
+   ]
+  },
+  {
+   "group": "Loan documents",
+   "type": "Occupancy and Financial Status Affidavit",
+   "aliases": []
+  },
+  {
+   "group": "Loan documents",
+   "type": "Signature and AKA Affidavit",
+   "aliases": [
+    "Signature Affidavit"
+   ]
+  },
+  {
+   "group": "Loan documents",
+   "type": "Escrow Waiver",
+   "aliases": []
+  },
+  {
+   "group": "Loan documents",
+   "type": "Interim Interest Disclosure",
+   "aliases": []
+  },
+  {
+   "group": "Loan documents",
+   "type": "Credit Score Notice",
+   "aliases": []
+  },
+  {
+   "group": "Loan documents",
+   "type": "Fair Lending Notice",
+   "aliases": []
+  },
+  {
+   "group": "Loan documents",
+   "type": "Receipt of GFE and TIL Disclosures",
+   "aliases": []
+  },
+  {
+   "group": "Loan documents",
+   "type": "Purchase and Sale Agreement",
+   "aliases": [
+    "Residential Purchase Agreement"
+   ]
+  },
+  {
+   "group": "Loan documents",
+   "type": "Escrow Instructions",
+   "aliases": []
+  },
+  {
+   "group": "Loan documents",
+   "type": "Buyer Closing Statement",
+   "aliases": [
+    "Seller Closing Statement"
+   ]
+  },
+  {
+   "group": "Loan documents",
+   "type": "Payment Letter to Borrower",
+   "aliases": []
+  },
+  {
+   "group": "Loan documents",
+   "type": "Loan Document Worksheet",
+   "aliases": []
+  },
+  {
+   "group": "Loan documents",
+   "type": "Tax Record Information Sheet",
+   "aliases": []
+  },
+  {
+   "group": "Loan documents",
+   "type": "Rate Float Disclosure",
+   "aliases": []
+  },
+  {
+   "group": "Loan documents",
+   "type": "State Loan Disclosure",
+   "aliases": []
+  },
+  {
+   "group": "Loan documents",
+   "type": "Notice of Assignment, Sale or Transfer of Loan",
+   "aliases": []
+  },
+  {
+   "group": "Loan documents",
+   "type": "Hardship Statement",
+   "aliases": [
+    "Hardship Letter"
+   ]
+  },
+  {
+   "group": "Loan documents",
+   "type": "Loan Notes and Payment History",
+   "aliases": []
+  },
+  {
+   "group": "Loan documents",
+   "type": "Itemized Fee Disclosure",
+   "aliases": []
+  },
+  {
+   "group": "Loan documents",
+   "type": "Verification of Employment",
+   "aliases": []
+  },
+  {
+   "group": "Loan documents",
+   "type": "Verification of Deposit",
+   "aliases": []
+  },
+  {
+   "group": "Loan documents",
+   "type": "Request for Transcript of Tax Return",
+   "aliases": [
+    "Form 4506-T"
+   ]
+  },
+  {
+   "group": "Loan documents",
+   "type": "Request for Taxpayer ID",
+   "aliases": [
+    "Form W-9"
+   ]
+  },
+  {
+   "group": "Loan documents",
+   "type": "Notice Concerning Negative Credit Information",
+   "aliases": []
+  },
+  {
+   "group": "Loan documents",
+   "type": "Escrow Closing Letter",
+   "aliases": []
+  },
+  {
+   "group": "Loan documents",
+   "type": "Loan Origination Notes",
+   "aliases": []
+  },
+  {
+   "group": "Land records",
+   "type": "Assignment of Mortgage",
+   "aliases": [
+    "Assignment of Deed of Trust",
+    "Corporate Assignment of Mortgage",
+    "Corporation Assignment of Deed of Trust"
+   ],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "assignment of (mortgage|deed of trust)",
+     "corporate assignment"
+    ],
+    "sample": "ASSIGNMENT OF MORTGAGE. Know all men by these presents that MERS as nominee hereby assigns."
+   }
+  },
+  {
+   "group": "Land records",
+   "type": "Special Warranty Deed",
+   "aliases": [],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "special warranty deed"
+    ],
+    "sample": "SPECIAL WARRANTY DEED. Grantor conveys to Grantee."
+   }
+  },
+  {
+   "group": "Land records",
+   "type": "Quitclaim Deed",
+   "aliases": [],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "quitclaim deed",
+     "grant(s)? to .{0,200}with quitclaim covenants"
+    ],
+    "sample": "QUITCLAIM DEED. I, Randall Pina, grant to Mary Pina with quitclaim covenants the land."
+   }
+  },
+  {
+   "group": "Land records",
+   "type": "Warranty Deed",
+   "aliases": [],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "warranty deed"
+    ],
+    "sample": "WARRANTY DEED. The Grantor warrants title to the property."
+   }
+  },
+  {
+   "group": "Land records",
+   "type": "Trustee's Deed",
+   "aliases": [],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "trustee.s deed"
+    ],
+    "sample": "TRUSTEE'S DEED UPON SALE. The Trustee conveys to the highest bidder."
+   }
+  },
+  {
+   "group": "Land records",
+   "type": "Grant Deed",
+   "aliases": [],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "\\bgrant deed\\b"
+    ],
+    "sample": "GRANT DEED. For valuable consideration, Grantor hereby grants to Grantee."
+   }
+  },
+  {
+   "group": "Land records",
+   "type": "Order of Notice",
+   "aliases": [],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "order of notice",
+     "servicemembers civil relief act.{0,200}land court"
+    ],
+    "sample": "COMMONWEALTH OF MASSACHUSETTS LAND COURT ORDER OF NOTICE. To all persons entitled to the benefit of the Servicemembers Civil Relief Act."
+   }
+  },
+  {
+   "group": "Land records",
+   "type": "Lis Pendens",
+   "aliases": [],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "lis pendens"
+    ],
+    "sample": "LIS PENDENS NOTICE. Take notice that a case filed in the Circuit Court affects all rights in the property."
+   }
+  },
+  {
+   "group": "Land records",
+   "type": "Release of Mortgage",
+   "aliases": [
+    "Satisfaction of Mortgage",
+    "Release of Deed of Trust",
+    "Reconveyance"
+   ],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "release of (mortgage|deed of trust)",
+     "satisfaction of mortgage",
+     "deed of reconveyance"
+    ],
+    "sample": "RELEASE OF MORTGAGE. The undersigned releases the mortgage."
+   }
+  },
+  {
+   "group": "Land records",
+   "type": "Certificate of Title",
+   "aliases": [
+    "Corrective Certificate of Title"
+   ],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "(corrective )?certificate of title"
+    ],
+    "sample": "CERTIFICATE OF TITLE. Issued by the Clerk of the Circuit Court after the foreclosure sale."
+   }
+  },
+  {
+   "group": "Land records",
+   "type": "Title Insurance",
+   "aliases": [
+    "Title Insurance Document"
+   ],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "title insurance",
+     "commitment for title",
+     "(owner|loan) policy of title"
+    ],
+    "sample": "COMMITMENT FOR TITLE INSURANCE issued by the Title Company."
+   }
+  },
+  {
+   "group": "Land records",
+   "type": "Deed",
+   "aliases": [
+    "Property Deed",
+    "Unit Deed",
+    "Condominium Unit Deed"
+   ]
+  },
+  {
+   "group": "Land records",
+   "type": "Master Deed",
+   "aliases": [
+    "Master Deed Amendment"
+   ]
+  },
+  {
+   "group": "Land records",
+   "type": "Declaration of Trust Amendment",
+   "aliases": []
+  },
+  {
+   "group": "Land records",
+   "type": "Certificate of Election of Trustees",
+   "aliases": []
+  },
+  {
+   "group": "Land records",
+   "type": "Declaration of Homestead",
+   "aliases": [
+    "Release of Declaration of Homestead"
+   ]
+  },
+  {
+   "group": "Land records",
+   "type": "HOA Lien",
+   "aliases": [
+    "Notice of Lien"
+   ]
+  },
+  {
+   "group": "Land records",
+   "type": "Judgment Lien",
+   "aliases": [
+    "Execution"
+   ]
+  },
+  {
+   "group": "Land records",
+   "type": "Title Search",
+   "aliases": [
+    "Title Report",
+    "Property History Report"
+   ]
+  },
+  {
+   "group": "Land records",
+   "type": "Voluntary Lien Report",
+   "aliases": []
+  },
+  {
+   "group": "Land records",
+   "type": "Transaction History Report",
+   "aliases": []
+  },
+  {
+   "group": "Land records",
+   "type": "Legal and Vesting Report",
+   "aliases": []
+  },
+  {
+   "group": "Land records",
+   "type": "Registry Land Records Summary",
+   "aliases": []
+  },
+  {
+   "group": "Land records",
+   "type": "Tax Bill",
+   "aliases": [
+    "Property Tax Bill"
+   ]
+  },
+  {
+   "group": "Land records",
+   "type": "Recording Stamp",
+   "aliases": [
+    "Recording Cover Sheet"
+   ]
+  },
+  {
+   "group": "Land records",
+   "type": "Grant of Easement",
+   "aliases": []
+  },
+  {
+   "group": "Land records",
+   "type": "Property Record Card",
+   "aliases": []
+  },
+  {
+   "group": "Land records",
+   "type": "Land Records Spreadsheet",
+   "aliases": []
+  },
+  {
+   "group": "Foreclosure documents",
+   "type": "Notice of Trustee's Sale",
+   "aliases": [
+    "Notice of Mortgagee's Sale",
+    "Notice of Sale"
+   ],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "notice of (trustee.s|mortgagee.s) sale",
+     "notice of sale"
+    ],
+    "sample": "NOTICE OF TRUSTEE'S SALE. Notice is hereby given that the trustee will sell at public auction on the courthouse steps."
+   }
+  },
+  {
+   "group": "Foreclosure documents",
+   "type": "Notice of Intent to Accelerate",
+   "aliases": [
+    "Notice of Intent to Foreclose"
+   ],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "intent to accelerate",
+     "notice of intent to foreclose"
+    ],
+    "sample": "NOTICE OF DEFAULT AND INTENT TO ACCELERATE. You must pay the amount to cure by the deadline."
+   }
+  },
+  {
+   "group": "Foreclosure documents",
+   "type": "Notice of Default",
+   "aliases": [
+    "Default Letter",
+    "Default / Foreclosure Notice",
+    "Breach Letter"
+   ],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "notice of default",
+     "right to cure"
+    ],
+    "sample": "NOTICE OF DEFAULT. You are in default and have the right to cure by paying the amount due."
+   }
+  },
+  {
+   "group": "Foreclosure documents",
+   "type": "Cancellation of Sale",
+   "aliases": [
+    "Cancellation of Foreclosure Sale"
+   ],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "cancell?ation of (foreclosure )?sale"
+    ],
+    "sample": "CANCELLATION OF SALE. The foreclosure sale scheduled is cancelled."
+   }
+  },
+  {
+   "group": "Foreclosure documents",
+   "type": "Substitution of Trustee",
+   "aliases": [],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "substitution of trustee"
+    ],
+    "sample": "SUBSTITUTION OF TRUSTEE. The beneficiary appoints a successor trustee."
+   }
+  },
+  {
+   "group": "Foreclosure documents",
+   "type": "Judgment of Foreclosure",
+   "aliases": [
+    "Order Cancelling Foreclosure Sale"
+   ],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "judgment of foreclosure",
+     "order (cancel+ing|dismissing) (the )?(foreclosure|case)"
+    ],
+    "sample": "FINAL JUDGMENT OF FORECLOSURE entered by the Circuit Court."
+   }
+  },
+  {
+   "group": "Foreclosure documents",
+   "type": "Notice of Foreclosure",
+   "aliases": [
+    "Notice of Foreclosure (RCW 61.24)"
+   ]
+  },
+  {
+   "group": "Foreclosure documents",
+   "type": "Foreclosure Solicitation Letter",
+   "aliases": []
+  },
+  {
+   "group": "Foreclosure documents",
+   "type": "Foreclosure Practice Notice",
+   "aliases": []
+  },
+  {
+   "group": "Foreclosure documents",
+   "type": "Foreclosure Timeline",
+   "aliases": []
+  },
+  {
+   "group": "Foreclosure documents",
+   "type": "Notice of Eviction",
+   "aliases": [
+    "Summary Process Summons and Complaint"
+   ]
+  },
+  {
+   "group": "Foreclosure documents",
+   "type": "Notice of Hearing",
+   "aliases": []
+  },
+  {
+   "group": "Foreclosure documents",
+   "type": "Reinstatement Notice",
+   "aliases": []
+  },
+  {
+   "group": "Foreclosure documents",
+   "type": "Loss Mitigation Options Letter",
+   "aliases": []
+  },
+  {
+   "group": "Foreclosure documents",
+   "type": "Foreclosure Complaint",
+   "aliases": [
+    "Complaint to Foreclose"
+   ]
+  },
+  {
+   "group": "Foreclosure documents",
+   "type": "Foreclosure Sale Notice Publication",
+   "aliases": [
+    "Legal Notice Publication"
+   ]
+  },
+  {
+   "group": "Bankruptcy",
+   "type": "Notice of Mortgage Payment Change",
+   "aliases": [],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "notice of mortgage payment change",
+     "supplement 1 to proof of claim"
+    ],
+    "sample": "NOTICE OF MORTGAGE PAYMENT CHANGE. Supplement 1 to Proof of Claim."
+   }
+  },
+  {
+   "group": "Bankruptcy",
+   "type": "Proof of Claim",
+   "aliases": [
+    "Amended Proof of Claim",
+    "Amended Claim"
+   ],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "proof of claim",
+     "mortgage proof of claim attachment"
+    ],
+    "sample": "Fill in this information to identify the case. Proof of Claim. Mortgage Proof of Claim Attachment."
+   }
+  },
+  {
+   "group": "Bankruptcy",
+   "type": "Discharge Order",
+   "aliases": [
+    "Discharge of Debtor"
+   ],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "discharge of debtor",
+     "order of discharge",
+     "granted a discharge under section"
+    ],
+    "sample": "ORDER OF DISCHARGE. Discharge of Debtor(s) after completion of the Chapter 13 plan."
+   }
+  },
+  {
+   "group": "Bankruptcy",
+   "type": "Motion for Relief from Stay",
+   "aliases": [],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "relief from (the )?automatic stay"
+    ],
+    "sample": "MOTION OF HSBC FOR RELIEF FROM THE AUTOMATIC STAY. Secured creditor moves under 11 U.S.C. 362."
+   }
+  },
+  {
+   "group": "Bankruptcy",
+   "type": "Trustee's Report and Account",
+   "aliases": [
+    "Chapter 13 Trustee's Final Report"
+   ],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "(standing )?trustee.s (final )?report and account"
+    ],
+    "sample": "CHAPTER 13 STANDING TRUSTEE'S FINAL REPORT AND ACCOUNT."
+   }
+  },
+  {
+   "group": "Bankruptcy",
+   "type": "Notice of Appearance",
+   "aliases": [],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "notice of appearance"
+    ],
+    "sample": "UNITED STATES BANKRUPTCY COURT NOTICE OF APPEARANCE AND REQUEST FOR NOTICES. Chapter 13."
+   }
+  },
+  {
+   "group": "Bankruptcy",
+   "type": "Bankruptcy Court Filing",
+   "aliases": [
+    "Court Filing: Bankruptcy"
+   ],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "bankruptcy court",
+     "chapter (7|11|13)"
+    ],
+    "sample": "UNITED STATES BANKRUPTCY COURT DISTRICT OF MASSACHUSETTS Chapter 13 Case Number 10-19772.",
+    "late": 1
+   }
+  },
+  {
+   "group": "Bankruptcy",
+   "type": "Claims Register",
+   "aliases": []
+  },
+  {
+   "group": "Bankruptcy",
+   "type": "Bankruptcy Docket",
+   "aliases": []
+  },
+  {
+   "group": "Bankruptcy",
+   "type": "Chapter 13 Plan",
+   "aliases": [
+    "Plan Payments"
+   ]
+  },
+  {
+   "group": "Bankruptcy",
+   "type": "Unclaimed Funds Report",
+   "aliases": []
+  },
+  {
+   "group": "Bankruptcy",
+   "type": "Bankruptcy Petition",
+   "aliases": [
+    "Schedules"
+   ]
+  },
+  {
+   "group": "Bankruptcy",
+   "type": "Adversary Complaint",
+   "aliases": []
+  },
+  {
+   "group": "Bankruptcy",
+   "type": "Bankruptcy Loan Modification Agreement",
+   "aliases": []
+  },
+  {
+   "group": "Bankruptcy",
+   "type": "Reaffirmation Agreement",
+   "aliases": []
+  },
+  {
+   "group": "Bankruptcy",
+   "type": "Trustee Notice",
+   "aliases": []
+  },
+  {
+   "group": "Court pleadings",
+   "type": "Summons",
+   "aliases": [
+    "Civil Summons",
+    "Summons and Restraining Order"
+   ],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "\\bcivil summons\\b",
+     "summons and (restraining order|complaint)",
+     "you are hereby summoned"
+    ],
+    "sample": "CIVIL SUMMONS. You are hereby summoned to answer the complaint in the Circuit Court."
+   }
+  },
+  {
+   "group": "Court pleadings",
+   "type": "Order or Judgment",
+   "aliases": [
+    "Court Order",
+    "Court Filing: Order / Judgment / Opinion",
+    "Opinion"
+   ],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "court.{0,600}(\\border\\b|judgment|opinion|memorandum of decision)"
+    ],
+    "sample": "COMMONWEALTH OF MASSACHUSETTS SUPERIOR COURT. ORDER. After hearing the court allows the motion.",
+    "late": 1
+   }
+  },
+  {
+   "group": "Court pleadings",
+   "type": "Pleading or Motion",
+   "aliases": [
+    "Complaint",
+    "Motion",
+    "Answer",
+    "Memorandum",
+    "Court Filing: Pleading / Motion"
+   ],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "court.{0,600}(complaint|motion|answer|memorandum|petition|notice of appearance|opposition)"
+    ],
+    "sample": "UNITED STATES DISTRICT COURT. PLAINTIFF'S COMPLAINT. Now comes the Plaintiff and states as follows.",
+    "late": 1
+   }
+  },
+  {
+   "group": "Court pleadings",
+   "type": "Affidavit",
+   "aliases": [
+    "Affidavit / Declaration",
+    "Declaration"
+   ],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "affidavit of",
+     "declaration of"
+    ],
+    "sample": "AFFIDAVIT OF MARIE McDONNELL. Now comes the Affiant and declares as follows under penalty of perjury.",
+    "late": 1
+   }
+  },
+  {
+   "group": "Court pleadings",
+   "type": "Stipulation",
+   "aliases": [
+    "Dismissal Stipulation"
+   ]
+  },
+  {
+   "group": "Court pleadings",
+   "type": "Motion for Summary Judgment",
+   "aliases": []
+  },
+  {
+   "group": "Court pleadings",
+   "type": "Motion for Preliminary Injunction",
+   "aliases": []
+  },
+  {
+   "group": "Court pleadings",
+   "type": "Motion to Dismiss",
+   "aliases": []
+  },
+  {
+   "group": "Court pleadings",
+   "type": "Certificate of Service",
+   "aliases": []
+  },
+  {
+   "group": "Court pleadings",
+   "type": "Proof of Service",
+   "aliases": [
+    "Service of Process"
+   ]
+  },
+  {
+   "group": "Court pleadings",
+   "type": "Random Judge Assignment Report",
+   "aliases": []
+  },
+  {
+   "group": "Court pleadings",
+   "type": "Court Docket",
+   "aliases": []
+  },
+  {
+   "group": "Court pleadings",
+   "type": "Third Party Class Action Complaint",
+   "aliases": []
+  },
+  {
+   "group": "Court pleadings",
+   "type": "Class Action Settlement Notice",
+   "aliases": []
+  },
+  {
+   "group": "Court pleadings",
+   "type": "Plea Agreement",
+   "aliases": []
+  },
+  {
+   "group": "Court pleadings",
+   "type": "Criminal Information",
+   "aliases": []
+  },
+  {
+   "group": "Court pleadings",
+   "type": "Restitution Memorandum",
+   "aliases": []
+  },
+  {
+   "group": "Court pleadings",
+   "type": "Court Exhibit",
+   "aliases": [
+    "Exhibit to Motion"
+   ]
+  },
+  {
+   "group": "Servicer statements and letters",
+   "type": "Mortgage Statement",
+   "aliases": [
+    "Mortgage Billing Statement",
+    "Mortgage Account Statement",
+    "Mortgage Loan Statement",
+    "Informational Statement"
+   ],
+   "rule": {
+    "where": "all",
+    "min_hits": 4,
+    "patterns": [
+     "(monthly |mortgage )(billing )?statement",
+     "amount due",
+     "payment due date",
+     "principal balance",
+     "loan number"
+    ],
+    "sample": "Mortgage Statement. Amount due $1,200. Payment due date 1/1/2026. Principal balance $200,000. Loan number 12345."
+   }
+  },
+  {
+   "group": "Servicer statements and letters",
+   "type": "Escrow Statement",
+   "aliases": [
+    "Escrow Account Statement",
+    "Escrow Account Disclosure Statement",
+    "Escrow Review Statement",
+    "Annual Escrow and Interest Statement"
+   ],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "escrow account (disclosure|statement|analysis|review)",
+     "escrow analysis",
+     "escrow review statement",
+     "annual escrow"
+    ],
+    "sample": "ANNUAL ESCROW ACCOUNT DISCLOSURE STATEMENT. Projected taxes and insurance."
+   }
+  },
+  {
+   "group": "Servicer statements and letters",
+   "type": "Payoff Statement",
+   "aliases": [
+    "Payoff Letter",
+    "Payoff Quote"
+   ],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "payoff (statement|quote|letter)",
+     "amount (needed|required) to pay off"
+    ],
+    "sample": "PAYOFF STATEMENT. Good through date. Amount needed to pay off the loan."
+   }
+  },
+  {
+   "group": "Servicer statements and letters",
+   "type": "Reinstatement Quote",
+   "aliases": [],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "reinstatement (quote|statement)"
+    ],
+    "sample": "REINSTATEMENT QUOTE. Amount to bring the loan current."
+   }
+  },
+  {
+   "group": "Servicer statements and letters",
+   "type": "Servicing Transfer Notice",
+   "aliases": [
+    "Notice of Assignment, Sale or Transfer of Servicing Rights",
+    "Servicing Transfer Letter"
+   ],
+   "rule": {
+    "where": "all",
+    "min_hits": 2,
+    "patterns": [
+     "servicing of your (mortgage )?loan",
+     "(transfer|assign)(red|ring)? .{0,40}servicing",
+     "new servicer"
+    ],
+    "sample": "Notice of transfer. The servicing of your mortgage loan is being transferred. The new servicer will collect payments."
+   }
+  },
+  {
+   "group": "Servicer statements and letters",
+   "type": "Form 1098 Mortgage Interest Statement",
+   "aliases": [
+    "Form 1098"
+   ],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "form 1098",
+     "mortgage interest statement"
+    ],
+    "sample": "FORM 1098 MORTGAGE INTEREST STATEMENT. Interest received from payer."
+   }
+  },
+  {
+   "group": "Servicer statements and letters",
+   "type": "Debt Validation Notice",
+   "aliases": [],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "debt validation notice"
+    ],
+    "sample": "DEBT VALIDATION NOTICE. The amount of the debt is stated below."
+   }
+  },
+  {
+   "group": "Servicer statements and letters",
+   "type": "Collection Letter",
+   "aliases": [],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "attempt to collect a debt",
+     "debt collector"
+    ],
+    "sample": "This communication is from a debt collector. This is an attempt to collect a debt."
+   }
+  },
+  {
+   "group": "Servicer statements and letters",
+   "type": "Past Due Notice",
+   "aliases": []
+  },
+  {
+   "group": "Servicer statements and letters",
+   "type": "Credit Reporting Response",
+   "aliases": []
+  },
+  {
+   "group": "Servicer statements and letters",
+   "type": "COVID Rights Notice",
+   "aliases": [
+    "CARES Act Notice"
+   ]
+  },
+  {
+   "group": "Servicer statements and letters",
+   "type": "Servicer Acknowledgment Letter",
+   "aliases": []
+  },
+  {
+   "group": "Servicer statements and letters",
+   "type": "Loan Modification Offer Letter",
+   "aliases": [
+    "Modification Offer or Denial Letter"
+   ]
+  },
+  {
+   "group": "Servicer statements and letters",
+   "type": "Repayment Plan",
+   "aliases": []
+  },
+  {
+   "group": "Servicer statements and letters",
+   "type": "Borrower Assistance Application",
+   "aliases": [
+    "Request for Mortgage Assistance"
+   ]
+  },
+  {
+   "group": "Servicer statements and letters",
+   "type": "Missing Documents Letter",
+   "aliases": []
+  },
+  {
+   "group": "Servicer statements and letters",
+   "type": "Privacy Notice",
+   "aliases": []
+  },
+  {
+   "group": "Servicer statements and letters",
+   "type": "Make Payments on Time Letter",
+   "aliases": []
+  },
+  {
+   "group": "Servicer statements and letters",
+   "type": "Account Activity Statement",
+   "aliases": [
+    "Transaction History",
+    "Payment History"
+   ]
+  },
+  {
+   "group": "Servicer statements and letters",
+   "type": "Transactional Report",
+   "aliases": []
+  },
+  {
+   "group": "Servicer statements and letters",
+   "type": "Abbreviations and Fee Codes",
+   "aliases": []
+  },
+  {
+   "group": "Servicer statements and letters",
+   "type": "Customer Correspondence Log",
+   "aliases": []
+  },
+  {
+   "group": "Servicer statements and letters",
+   "type": "Servicer Notes Log",
+   "aliases": []
+  },
+  {
+   "group": "Servicer statements and letters",
+   "type": "Property Valuation",
+   "aliases": [
+    "Broker Price Opinion"
+   ]
+  },
+  {
+   "group": "Servicer statements and letters",
+   "type": "Loan Inquiry",
+   "aliases": []
+  },
+  {
+   "group": "Servicer statements and letters",
+   "type": "Loss Mitigation Documents",
+   "aliases": []
+  },
+  {
+   "group": "Servicer statements and letters",
+   "type": "Prior Servicer Documents",
+   "aliases": []
+  },
+  {
+   "group": "Servicer statements and letters",
+   "type": "Collection Fee Statement",
+   "aliases": []
+  },
+  {
+   "group": "Servicer statements and letters",
+   "type": "Statement Continuation Page",
+   "aliases": []
+  },
+  {
+   "group": "Servicer statements and letters",
+   "type": "Commercial Loan Lender Statement",
+   "aliases": []
+  },
+  {
+   "group": "Servicer statements and letters",
+   "type": "Lender Demand Letter",
+   "aliases": []
+  },
+  {
+   "group": "Servicer statements and letters",
+   "type": "Loan Amortization Schedule",
+   "aliases": []
+  },
+  {
+   "group": "Servicer statements and letters",
+   "type": "Commercial Payoff Letter",
+   "aliases": []
+  },
+  {
+   "group": "Information requests",
+   "type": "Third Party Authorization",
+   "aliases": [],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "third.party authorization"
+    ],
+    "sample": "BORROWER'S THIRD-PARTY AUTHORIZATION REGARDING INFORMATION REQUEST AND/OR NOTICE OF ERROR"
+   }
+  },
+  {
+   "group": "Information requests",
+   "type": "Request for Information",
+   "aliases": [
+    "RFI",
+    "Notice of Error",
+    "Qualified Written Request",
+    "RFI / Notice of Error / QWR"
+   ],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "qualified written request",
+     "notice of error",
+     "request for information",
+     "12 c\\.?f\\.?r\\.? .{0,10}1024\\.3[56]"
+    ],
+    "sample": "RE: REQUEST FOR INFORMATION under RESPA. This is a Qualified Written Request and Notice of Error."
+   }
+  },
+  {
+   "group": "Information requests",
+   "type": "Certified Mail Receipt",
+   "aliases": [],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "certified mail.{0,12}receipt"
+    ],
+    "sample": "U.S. Postal Service CERTIFIED MAIL RECEIPT Domestic Mail Only"
+   }
+  },
+  {
+   "group": "Information requests",
+   "type": "Green Card",
+   "aliases": [
+    "Return Receipt"
+   ],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "complete this section on delivery",
+     "sender:? complete items 1",
+     "return receipt \\(electronic\\)"
+    ],
+    "sample": "SENDER: COMPLETE THIS SECTION. COMPLETE THIS SECTION ON DELIVERY. Signature."
+   }
+  },
+  {
+   "group": "Information requests",
+   "type": "Acknowledgment Letter",
+   "aliases": [
+    "Acknowledgement of Request"
+   ],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "(is|are|has|have) in receipt of your",
+     "acknowledg\\w+ (the )?receipt of your"
+    ],
+    "sample": "SPS is in receipt of your inquiry dated April 6, 2021 and is reviewing it."
+   }
+  },
+  {
+   "group": "Information requests",
+   "type": "RFI Response Cover Letter",
+   "aliases": []
+  },
+  {
+   "group": "Information requests",
+   "type": "TILA Response",
+   "aliases": [
+    "Owner Identity Response"
+   ]
+  },
+  {
+   "group": "Information requests",
+   "type": "RESPA/TILA Response Chart",
+   "aliases": []
+  },
+  {
+   "group": "Information requests",
+   "type": "Request for Additional Time",
+   "aliases": []
+  },
+  {
+   "group": "Information requests",
+   "type": "Signed Authorization",
+   "aliases": []
+  },
+  {
+   "group": "Information requests",
+   "type": "Certified Mail Tracking",
+   "aliases": []
+  },
+  {
+   "group": "Attorney correspondence",
+   "type": "Legal Services Letter",
+   "aliases": [
+    "Legal Service",
+    "Engagement of Legal Services Letter"
+   ]
+  },
+  {
+   "group": "Attorney correspondence",
+   "type": "Attorney Demand Letter",
+   "aliases": [
+    "Demand Letter"
+   ]
+  },
+  {
+   "group": "Attorney correspondence",
+   "type": "Attorney Fax",
+   "aliases": [
+    "Law Firm Fax"
+   ]
+  },
+  {
+   "group": "Attorney correspondence",
+   "type": "Attorney Email",
+   "aliases": []
+  },
+  {
+   "group": "Attorney correspondence",
+   "type": "Attorney Letter to Borrower",
+   "aliases": []
+  },
+  {
+   "group": "Attorney correspondence",
+   "type": "Loan Modification Interview Sheet",
+   "aliases": []
+  },
+  {
+   "group": "Attorney correspondence",
+   "type": "Fax Cover Sheet",
+   "aliases": [
+    "Facsimile Cover Sheet"
+   ]
+  },
+  {
+   "group": "Attorney correspondence",
+   "type": "Attorney Memorandum",
+   "aliases": []
+  },
+  {
+   "group": "Attorney correspondence",
+   "type": "93A Demand Letter",
+   "aliases": []
+  },
+  {
+   "group": "Attorney correspondence",
+   "type": "Letter to Opposing Counsel",
+   "aliases": []
+  },
+  {
+   "group": "Attorney correspondence",
+   "type": "Letter to Court",
+   "aliases": []
+  },
+  {
+   "group": "Attorney correspondence",
+   "type": "Attorney Questions for Expert",
+   "aliases": []
+  },
+  {
+   "group": "Correspondence",
+   "type": "Email",
+   "aliases": [
+    "Email (saved or printed)",
+    "Saved Email"
+   ],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "(from|sent):.{0,200}(to|subject):",
+     "gmail - |\\.com mail - "
+    ],
+    "sample": "From: Marie McDonnell Sent: Tuesday, January 25, 2011 To: Justin Subject: Ky. Litigation",
+    "late": 3
+   }
+  },
+  {
+   "group": "Correspondence",
+   "type": "Letter",
+   "aliases": [
+    "Letter / Fax",
+    "Fax"
+   ],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "\\bdear (mr|ms|mrs|attorney|sir|[a-z]+[,:])",
+     "via (facsimile|certified mail|e-?mail|first class)",
+     "facsimile (cover|transmittal)"
+    ],
+    "sample": "March 3, 2009 VIA FACSIMILE Dear Mr. Jones, I write regarding the loan.",
+    "late": 4
+   }
+  },
+  {
+   "group": "Correspondence",
+   "type": "Client Note",
+   "aliases": [
+    "Client Handwritten Note"
+   ]
+  },
+  {
+   "group": "Correspondence",
+   "type": "Email Attachment Stub",
+   "aliases": []
+  },
+  {
+   "group": "Correspondence",
+   "type": "Newsletter or Press Release",
+   "aliases": []
+  },
+  {
+   "group": "Correspondence",
+   "type": "Memo to File",
+   "aliases": []
+  },
+  {
+   "group": "Correspondence",
+   "type": "Contact Card",
+   "aliases": [
+    "vCard"
+   ]
+  },
+  {
+   "group": "Correspondence",
+   "type": "Email with Attachments",
+   "aliases": []
+  },
+  {
+   "group": "Securitization documents",
+   "type": "Pooling and Servicing Agreement",
+   "aliases": [
+    "PSA"
+   ],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "pooling and servicing agreement"
+    ],
+    "sample": "EXECUTION COPY POOLING AND SERVICING AGREEMENT among the Depositor, the Servicer and the Trustee."
+   }
+  },
+  {
+   "group": "Securitization documents",
+   "type": "Prospectus Supplement",
+   "aliases": [
+    "Prospectus",
+    "424B5 Prospectus"
+   ],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "prospectus supplement",
+     "\\b424b5\\b"
+    ],
+    "sample": "PROSPECTUS SUPPLEMENT (To Prospectus dated June 27, 2007) $561,792,100 (Approximate) Mortgage Pass-Through Certificates."
+   }
+  },
+  {
+   "group": "Securitization documents",
+   "type": "Distribution Statement",
+   "aliases": [
+    "Investor Statement",
+    "Periodic Report"
+   ],
+   "rule": {
+    "where": "head",
+    "min_hits": 2,
+    "patterns": [
+     "distribution date",
+     "certificateholder|pass.through certificates",
+     "mortgage loan trust"
+    ],
+    "sample": "Mortgage Loan Trust 2007-FLX5 Mortgage Pass-Through Certificates Distribution Date: April 25, 2011 Certificateholder Distribution Summary"
+   }
+  },
+  {
+   "group": "Securitization documents",
+   "type": "RMBS Trustee Notice",
+   "aliases": [
+    "Trustee Settlement Notice"
+   ],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "rmbs trust",
+     "notice regarding (receipt of )?(a )?proposed (rmbs )?trust settlement"
+    ],
+    "sample": "NOTICE REGARDING PROPOSED RMBS TRUST SETTLEMENT AGREEMENT to Certificateholders."
+   }
+  },
+  {
+   "group": "Securitization documents",
+   "type": "Securitization Flow Chart",
+   "aliases": [
+    "Flow Chart",
+    "Bogus and Missing Assignments Flow Chart"
+   ],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "securitization flow chart",
+     "bogus (&|and) missing assignments"
+    ],
+    "sample": "SECURITIZATION FLOW CHART IndyMac INDX Mortgage Loan Trust 2007-FLX5"
+   }
+  },
+  {
+   "group": "Securitization documents",
+   "type": "ABSNet Loan Match",
+   "aliases": [
+    "ABSNet Loan Research"
+   ],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "absnet loan",
+     "lewtan"
+    ],
+    "sample": "ABSNet Loan Research Results Mortgagor: Thomas Pappas Mortgagee: Lakeside Bank"
+   }
+  },
+  {
+   "group": "Securitization documents",
+   "type": "Bloomberg Research Results",
+   "aliases": [],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "bloomberg professional",
+     "bloomberg research"
+    ],
+    "sample": "Bloomberg Professional Research Results Mortgagor: Thomas Pappas"
+   }
+  },
+  {
+   "group": "Securitization documents",
+   "type": "Trust Filing or Report",
+   "aliases": [
+    "SEC / Securitization Filing"
+   ],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "securities and exchange commission",
+     "mortgage pass.through certificates"
+    ],
+    "sample": "SECURITIES AND EXCHANGE COMMISSION Form 8-K Current Report",
+    "late": 1
+   }
+  },
+  {
+   "group": "Securitization documents",
+   "type": "Service Agreement",
+   "aliases": [
+    "Servicing Agreement"
+   ]
+  },
+  {
+   "group": "Securitization documents",
+   "type": "Loan Schedule",
+   "aliases": [
+    "Mortgage Loan Schedule"
+   ]
+  },
+  {
+   "group": "Securitization documents",
+   "type": "Servicer Schedule",
+   "aliases": []
+  },
+  {
+   "group": "Securitization documents",
+   "type": "Prospectus Summary Information",
+   "aliases": [
+    "Prospectus Excerpt"
+   ]
+  },
+  {
+   "group": "Securitization documents",
+   "type": "Deal Notice",
+   "aliases": []
+  },
+  {
+   "group": "Securitization documents",
+   "type": "Judicial Instruction Proceeding Notice",
+   "aliases": []
+  },
+  {
+   "group": "Securitization documents",
+   "type": "Loan Level Data File",
+   "aliases": []
+  },
+  {
+   "group": "Securitization documents",
+   "type": "Securitization Research Note",
+   "aliases": []
+  },
+  {
+   "group": "Securitization documents",
+   "type": "Pooling Agreement Excerpt",
+   "aliases": []
+  },
+  {
+   "group": "Securitization documents",
+   "type": "Trust Transaction Parties Summary",
+   "aliases": []
+  },
+  {
+   "group": "Securitization documents",
+   "type": "Foreclosure Practice Memorandum",
+   "aliases": [
+    "Deutsche Bank Memorandum to Servicers"
+   ]
+  },
+  {
+   "group": "Ownership and MERS lookups",
+   "type": "MERS Servicer ID Results",
+   "aliases": [
+    "MERS Search",
+    "MERS Match",
+    "MERS Member Search"
+   ],
+   "rule": {
+    "where": "all",
+    "min_hits": 2,
+    "patterns": [
+     "servicer identification system",
+     "record(s)? matched your search",
+     "\\bmin\\b.{0,60}note date",
+     "mers.{0,10}servicer ?id"
+    ],
+    "sample": "MERS Servicer Identification System - Results. 1 record matched your search: MIN 1000157-0005548032-7 Note Date 2007."
+   }
+  },
+  {
+   "group": "Ownership and MERS lookups",
+   "type": "Fannie Mae Loan Lookup",
+   "aliases": [],
+   "rule": {
+    "where": "all",
+    "min_hits": 2,
+    "patterns": [
+     "fannie mae loan lookup",
+     "does fannie mae own your mortgage",
+     "(no )?match found"
+    ],
+    "sample": "Does Fannie Mae Own Your Mortgage? Loan Lookup Tool. Results: No Match Found."
+   }
+  },
+  {
+   "group": "Ownership and MERS lookups",
+   "type": "Freddie Mac Loan Lookup",
+   "aliases": [],
+   "rule": {
+    "where": "all",
+    "min_hits": 2,
+    "patterns": [
+     "freddie mac",
+     "is not the owner of your mortgage|owns your mortgage",
+     "avoiding foreclosure"
+    ],
+    "sample": "Avoiding Foreclosure - Freddie Mac. No. Our records show that Freddie Mac is not the owner of your mortgage."
+   }
+  },
+  {
+   "group": "Ownership and MERS lookups",
+   "type": "Delaware Good Standing Certificate",
+   "aliases": [
+    "Corporate Entity Record"
+   ]
+  },
+  {
+   "group": "Ownership and MERS lookups",
+   "type": "Registry or Recorder Search",
+   "aliases": []
+  },
+  {
+   "group": "Ownership and MERS lookups",
+   "type": "Investor Lookup",
+   "aliases": []
+  },
+  {
+   "group": "Audit and expert reports",
+   "type": "Truth in Lending Analysis",
+   "aliases": [
+    "TIL Analysis"
+   ],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "truth in lending analysis"
+    ],
+    "sample": "Truth In Lending Analysis: Final Disclosure Exhibit B Lender: GreenPoint Mortgage"
+   }
+  },
+  {
+   "group": "Audit and expert reports",
+   "type": "Transparency Test",
+   "aliases": [],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "transparency test"
+    ],
+    "sample": "Transparency Test - Property of Joseph E. Perez By Marie McDonnell"
+   }
+  },
+  {
+   "group": "Audit and expert reports",
+   "type": "Comprehensive Mortgage Servicing Analysis",
+   "aliases": [
+    "Mortgage Loan Analysis",
+    "Fraud and Forensic Analysis",
+    "Discovery Analysis"
+   ],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "comprehensive mortgage servicing analysis",
+     "fraud (&|and) forensic analysis",
+     "discovery analysis",
+     "mortgage loan analysis"
+    ],
+    "sample": "Comprehensive Mortgage Servicing Analysis of Transaction Dated September 28, 2006"
+   }
+  },
+  {
+   "group": "Audit and expert reports",
+   "type": "Audit Report",
+   "aliases": [
+    "Expert Report",
+    "Audit / Expert Report",
+    "Securitization Audit Report"
+   ],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "(forensic|mortgage|loan|securitization).{0,30}(audit|analysis)",
+     "expert (report|witness)",
+     "audit report"
+    ],
+    "sample": "CERTIFIED FORENSIC LOAN AUDITORS securitization audit report",
+    "late": 1
+   }
+  },
+  {
+   "group": "Audit and expert reports",
+   "type": "Loan Analysis Spreadsheet",
+   "aliases": [
+    "Loan Reconstruction"
+   ]
+  },
+  {
+   "group": "Audit and expert reports",
+   "type": "Amortization Schedule",
+   "aliases": []
+  },
+  {
+   "group": "Audit and expert reports",
+   "type": "Effective Rates Schedule",
+   "aliases": []
+  },
+  {
+   "group": "Audit and expert reports",
+   "type": "Summary of Findings",
+   "aliases": []
+  },
+  {
+   "group": "Audit and expert reports",
+   "type": "Reconciliation Schedule",
+   "aliases": []
+  },
+  {
+   "group": "Audit and expert reports",
+   "type": "Expert Report Exhibits",
+   "aliases": []
+  },
+  {
+   "group": "Audit and expert reports",
+   "type": "Case Report",
+   "aliases": []
+  },
+  {
+   "group": "Audit and expert reports",
+   "type": "Audit Overview",
+   "aliases": [
+    "Narrative"
+   ]
+  },
+  {
+   "group": "Borrower papers",
+   "type": "Credit Report",
+   "aliases": [],
+   "rule": {
+    "where": "all",
+    "min_hits": 3,
+    "patterns": [
+     "credit report",
+     "equifax",
+     "experian",
+     "trans ?union",
+     "tradeline|date opened"
+    ],
+    "sample": "Credit report from Equifax, Experian and TransUnion. Tradeline date opened 2004."
+   }
+  },
+  {
+   "group": "Borrower papers",
+   "type": "Tax Return",
+   "aliases": [
+    "Tax Form",
+    "Tax Return / Tax Form"
+   ],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "form 1040",
+     "u\\.s\\. individual income tax return",
+     "internal revenue service",
+     "wage and tax statement"
+    ],
+    "sample": "Form 1040 U.S. Individual Income Tax Return 2009 Department of the Treasury Internal Revenue Service"
+   }
+  },
+  {
+   "group": "Borrower papers",
+   "type": "Pay Stub",
+   "aliases": [
+    "Earnings Statement"
+   ],
+   "rule": {
+    "where": "all",
+    "min_hits": 3,
+    "patterns": [
+     "pay period",
+     "gross (pay|earnings)",
+     "net pay",
+     "year.to.date|\\bytd\\b"
+    ],
+    "sample": "Earnings Statement. Pay period 1/1 to 1/15. Gross pay 2,000. Net pay 1,500. Year-to-date 4,000."
+   }
+  },
+  {
+   "group": "Borrower papers",
+   "type": "Bank Statement",
+   "aliases": [
+    "Account Statement"
+   ],
+   "rule": {
+    "where": "all",
+    "min_hits": 3,
+    "patterns": [
+     "beginning balance",
+     "ending balance",
+     "deposits?",
+     "withdrawals?|checks paid"
+    ],
+    "sample": "Account statement. Beginning balance 100. Deposits 500. Withdrawals 200. Ending balance 400."
+   }
+  },
+  {
+   "group": "Borrower papers",
+   "type": "Client Identification Certificate",
+   "aliases": []
+  },
+  {
+   "group": "Borrower papers",
+   "type": "Credit Card Statement",
+   "aliases": []
+  },
+  {
+   "group": "Borrower papers",
+   "type": "Client Financial Summary",
+   "aliases": []
+  },
+  {
+   "group": "Borrower papers",
+   "type": "Debt Account Summary",
+   "aliases": []
+  },
+  {
+   "group": "Borrower papers",
+   "type": "Client Intake Form",
+   "aliases": []
+  },
+  {
+   "group": "Insurance documents",
+   "type": "Force-Placed Insurance Notice",
+   "aliases": [
+    "Lender-Placed Insurance Notice"
+   ],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "force.placed",
+     "lender.placed"
+    ],
+    "sample": "NOTICE OF FORCE-PLACED INSURANCE. We have purchased insurance on your behalf."
+   }
+  },
+  {
+   "group": "Insurance documents",
+   "type": "Hazard Insurance Authorization",
+   "aliases": [
+    "Hazard Insurance Requirements"
+   ],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "hazard (and flood )?insurance (authorization|requirements)"
+    ],
+    "sample": "HAZARD INSURANCE AUTHORIZATION & REQUIREMENTS Lender: RMR Financial"
+   }
+  },
+  {
+   "group": "Insurance documents",
+   "type": "Flood Hazard Notice",
+   "aliases": [
+    "Flood Zone Notification"
+   ],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "flood hazard notice",
+     "flood zone (notification|determination)"
+    ],
+    "sample": "NOTICE OF SPECIAL FLOOD HAZARD DISCLOSURE FLOOD HAZARD NOTICE"
+   }
+  },
+  {
+   "group": "Insurance documents",
+   "type": "Insurance Policy",
+   "aliases": [
+    "Residential Property Coverage Policy"
+   ]
+  },
+  {
+   "group": "Insurance documents",
+   "type": "Request for Change to Insurance Policy",
+   "aliases": []
+  },
+  {
+   "group": "Insurance documents",
+   "type": "Evidence of Insurance",
+   "aliases": [
+    "Declarations Page"
+   ]
+  },
+  {
+   "group": "Agreements and authorizations",
+   "type": "Settlement Agreement",
+   "aliases": [
+    "Settlement / Release Agreement",
+    "Release Agreement"
+   ],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "settlement agreement",
+     "mutual release",
+     "release of all (claims|demands)"
+    ],
+    "sample": "SETTLEMENT AGREEMENT AND MUTUAL RELEASE between the parties."
+   }
+  },
+  {
+   "group": "Agreements and authorizations",
+   "type": "Engagement Agreement",
+   "aliases": [
+    "Service Agreement / Engagement",
+    "Retainer Agreement",
+    "Memorandum of Agreement for Payment of Fees and Costs"
+   ],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "(agreement for|engagement) .{0,20}services?",
+     "engagement (letter|agreement)",
+     "retainer agreement",
+     "memorandum of agreement for payment of fees"
+    ],
+    "sample": "MEMORANDUM OF AGREEMENT FOR PAYMENT OF FEES AND COSTS. Engagement letter."
+   }
+  },
+  {
+   "group": "Agreements and authorizations",
+   "type": "Power of Attorney",
+   "aliases": [
+    "Limited Power of Attorney"
+   ],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "power of attorney"
+    ],
+    "sample": "LIMITED POWER OF ATTORNEY Specific and Durable KNOW ALL MEN BY THESE PRESENTS"
+   }
+  },
+  {
+   "group": "Agreements and authorizations",
+   "type": "Residential Lease",
+   "aliases": [
+    "Lease with Option to Purchase"
+   ],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "residential lease",
+     "rental agreement with option"
+    ],
+    "sample": "RESIDENTIAL LEASE/RENTAL AGREEMENT With OPTION TO PURCHASE"
+   }
+  },
+  {
+   "group": "Agreements and authorizations",
+   "type": "Client Authorization",
+   "aliases": [
+    "Authorization (Credit Cards)"
+   ]
+  },
+  {
+   "group": "Agreements and authorizations",
+   "type": "Loan Restructure Letter Agreement",
+   "aliases": []
+  },
+  {
+   "group": "Agreements and authorizations",
+   "type": "Compromise Offer Letter",
+   "aliases": []
+  },
+  {
+   "group": "Agreements and authorizations",
+   "type": "Settlement Reconciliation",
+   "aliases": []
+  },
+  {
+   "group": "Billing and payments",
+   "type": "Invoice",
+   "aliases": [
+    "Billing Statement",
+    "Invoice / Billing for Services",
+    "Invoice or Billing Statement"
+   ],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "\\binvoice\\b",
+     "billing statement",
+     "payment receipt"
+    ],
+    "sample": "BILLING STATEMENT. Date Work Record. Hours at $285.00 per hour. Total due.",
+    "late": 2
+   }
+  },
+  {
+   "group": "Billing and payments",
+   "type": "Transaction Receipt",
+   "aliases": [
+    "Merchant Email Receipt"
+   ],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "transaction receipt",
+     "merchant email receipt"
+    ],
+    "sample": "Transaction Receipt Description: Order Number: Billing Information"
+   }
+  },
+  {
+   "group": "Billing and payments",
+   "type": "Work Order",
+   "aliases": [],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "work order"
+    ],
+    "sample": "McDonnell WORK ORDER 1. Type in all of the information in the form below"
+   }
+  },
+  {
+   "group": "Billing and payments",
+   "type": "Check",
+   "aliases": [
+    "Cashier's Check",
+    "Official Check"
+   ]
+  },
+  {
+   "group": "Billing and payments",
+   "type": "Retainer Check",
+   "aliases": []
+  },
+  {
+   "group": "Billing and payments",
+   "type": "Wire or Western Union Receipt",
+   "aliases": []
+  },
+  {
+   "group": "Billing and payments",
+   "type": "Proof of Payment",
+   "aliases": []
+  },
+  {
+   "group": "Billing and payments",
+   "type": "Payment Authorization",
+   "aliases": []
+  },
+  {
+   "group": "Research and articles",
+   "type": "News Article",
+   "aliases": []
+  },
+  {
+   "group": "Research and articles",
+   "type": "Legal Research",
+   "aliases": [
+    "Case Law"
+   ]
+  },
+  {
+   "group": "Research and articles",
+   "type": "Web Page Printout",
+   "aliases": []
+  },
+  {
+   "group": "Research and articles",
+   "type": "Regulatory Notice",
+   "aliases": [
+    "HAMP or HARP Summary"
+   ]
+  },
+  {
+   "group": "Research and articles",
+   "type": "Seminar Presentation",
+   "aliases": []
+  },
+  {
+   "group": "Research and articles",
+   "type": "Market Rate Data",
+   "aliases": []
+  },
+  {
+   "group": "Research and articles",
+   "type": "Professional Profile",
+   "aliases": []
+  },
+  {
+   "group": "Research and articles",
+   "type": "Statute or Regulation Summary",
+   "aliases": []
+  },
+  {
+   "group": "Research and articles",
+   "type": "Reverse Mortgage Information",
+   "aliases": []
+  },
+  {
+   "group": "Working papers",
+   "type": "Audit Diary",
+   "aliases": [
+    "Work Record"
+   ],
+   "rule": {
+    "where": "head",
+    "min_hits": 1,
+    "patterns": [
+     "diary (&|and) work record"
+    ],
+    "sample": "CONTACT ADDRESS PHONE/FAX E-MAIL Date TO DO LIST Status Date DIARY & WORK RECORD"
+   }
+  },
+  {
+   "group": "Working papers",
+   "type": "Notes",
+   "aliases": [
+    "Overview Notes"
+   ]
+  },
+  {
+   "group": "Working papers",
+   "type": "Draft Document",
+   "aliases": [
+    "Discarded Draft"
+   ]
+  },
+  {
+   "group": "Working papers",
+   "type": "Cover Page",
+   "aliases": [
+    "Shred Cover Page"
+   ]
+  },
+  {
+   "group": "Working papers",
+   "type": "Spreadsheet Calculation",
+   "aliases": [
+    "Amortization Calculation File"
+   ]
+  },
+  {
+   "group": "Working papers",
+   "type": "Letterhead Template",
+   "aliases": []
+  },
+  {
+   "group": "Working papers",
+   "type": "Questions List",
+   "aliases": []
+  },
+  {
+   "group": "Support files",
+   "type": "Web Page Support File",
+   "aliases": [
+    "Image or Script saved with a Web Page"
+   ]
+  },
+  {
+   "group": "Support files",
+   "type": "Blank or Unreadable Page",
+   "aliases": []
+  },
+  {
+   "group": "Support files",
+   "type": "Photo or Image",
+   "aliases": []
+  },
+  {
+   "group": "Support files",
+   "type": "Data File",
+   "aliases": []
+  },
+  {
+   "group": "Other",
+   "type": "Unspecified",
+   "aliases": [
+    "Other"
+   ]
+  }
+ ]
+}

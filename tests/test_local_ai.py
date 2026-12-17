@@ -16,5 +16,5 @@ DETAILS = ("\nBorrower: Alex Example\nLender: Sample Bank\nLoan Amount $250,000\
 def test_qwen_on_made_up_cd(heading):
     result = analyse_with_ai({"pages": [{"page": 1, "text": f"{heading}\n{CD}{DETAILS}"}], "metadata": {}})
     print(result)
-    assert result["doc_type"] == "Closing Disclosure (CD)"
+    assert result["doc_type"] == "Loan documents (Closing Disclosure)"
     assert (result["status"] == "needs_review") == (heading == "Loan Estimate")

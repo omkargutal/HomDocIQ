@@ -8,14 +8,16 @@
   python -m backend.cli "onedrive:/A - MORTGAGE MAPS.zip" report.xlsx     straight from OneDrive (Range requests)
 """
 import argparse
+import time
 from pathlib import Path
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 
+from backend import config
 from backend.archive import onedrive
-from backend.database.models import Archive, Base, make_session
+from backend.database.models import Archive, Base, Document, make_session
 from backend.reports.excel import build_report
-from backend.workers.pipeline import process_archive, run_ai
+from backend.workers.pipeline import run_archive
 
 
 def main():
@@ -47,14 +49,25 @@ def main():
             db.add(archive)
         archive.link = link or archive.link
         db.commit()
-    process_archive(Session, archive.id, every=args.every, limit=args.limit)
+    print(f"Parallel: {config.DOWNLOAD_WORKERS} downloads, {config.EXTRACT_WORKERS} readers, "
+          f"{0 if args.no_ai else config.AI_WORKERS} AI documents at once", flush=True)
+    started = time.time()
+    status = {}
+
+    def read_done():
+        with Session() as db:
+            a = db.get(Archive, archive.id)
+            status["read"] = time.time() - started
+            print(f"Archive {a.status} {a.error or ''} (reading took {status['read'] / 60:.1f} min)", flush=True)
+
+    done = run_archive(Session, archive.id, ai=not args.no_ai, read={"every": args.every, "limit": args.limit},
+                       on_read_done=read_done)
+    build_report(Session, args.report, archive_ids=[archive.id])
     with Session() as db:
-        a = db.get(Archive, archive.id)
-        print("Archive", a.status, a.error or "", flush=True)
-    if not args.no_ai:
-        run_ai(Session)
-    build_report(Session, args.report)
-    print("Report written:", args.report)
+        counts = dict(db.execute(select(Document.status, func.count()).where(
+            Document.archive_id == archive.id).group_by(Document.status)).all())
+    print(f"AI did {done} documents. Files by status: {counts}")
+    print(f"Report written: {args.report} (total {(time.time() - started) / 60:.1f} min)")
 
 
 if __name__ == "__main__":
