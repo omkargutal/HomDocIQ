@@ -1,6 +1,8 @@
-"""Company AI server (OpenAI-style) with the local model as backup. A stand-in server is used."""
+"""Company AI server (OpenAI-style): retries, pausing, limits on calls at once. A stand-in server is used."""
 import json
 import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
@@ -15,7 +17,8 @@ GOOD = {"document_type": "Closing Disclosure (CD)", "confidence": "High", "topic
 
 @pytest.fixture
 def server(monkeypatch):
-    state = {"mode": "ok", "seen": []}
+    state = {"mode": "ok", "seen": [], "busy": 0, "now": 0, "most": 0}
+    lock = threading.Lock()
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *a):
@@ -24,6 +27,18 @@ def server(monkeypatch):
         def do_POST(self):
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             state["seen"].append((self.path, self.headers.get("Authorization"), body))
+            if state["busy"]:                    # answers "busy" this many times, then works
+                state["busy"] -= 1
+                self.send_response(503)
+                self.end_headers()
+                return
+            if state["mode"] == "slow":
+                with lock:
+                    state["now"] += 1
+                    state["most"] = max(state["most"], state["now"])
+                threading.Event().wait(0.1)      # not time.sleep: the tests switch that off
+                with lock:
+                    state["now"] -= 1
             if state["mode"] == "down":
                 self.send_response(503)
                 self.end_headers()
@@ -48,6 +63,7 @@ def server(monkeypatch):
     monkeypatch.setattr(llm, "_server_down_until", 0.0)
     monkeypatch.setattr(llm, "_failures", 0)
     monkeypatch.setattr(ollama_client, "ask", lambda *a, **k: ClassificationAnswer(**{**GOOD, "topic": "local"}))
+    monkeypatch.setattr(llm.time, "sleep", lambda s: None)       # no waiting between tries
     yield state
     httpd.shutdown()
 
@@ -55,7 +71,7 @@ def server(monkeypatch):
 def test_server_answers_first(server):
     llm.reset_used()
     answer = llm.ask("classify", "made-up text", ClassificationAnswer)
-    assert answer.document_type == "Closing Disclosure (CD)" and answer.topic == "made-up loan closing"
+    assert answer.label == "Loan documents (Closing Disclosure)" and answer.topic == "made-up loan closing"
     path, auth, body = server["seen"][0]
     assert path == "/v1/chat/completions" and auth == "Bearer made-up-key" and body["model"] == "qwen-test"
     assert llm.used() == ["qwen-test (company server)"]
@@ -67,13 +83,42 @@ def test_server_without_schema_support(server):
     assert "response_format" not in server["seen"][1][2]
 
 
-def test_local_takes_over_when_server_is_down(server):
-    server["mode"] = "down"
+def test_busy_server_is_tried_again(server):
+    server["busy"] = 2
     llm.reset_used()
-    for _ in range(4):
-        assert llm.ask("classify", "made-up text", ClassificationAnswer).topic == "local"
-    assert len(server["seen"]) == 3                     # after 3 failures the server is paused for 5 minutes
-    assert llm.used() == ["qwen3.5:9b (local)"] * 4
+    assert llm.ask("classify", "made-up text", ClassificationAnswer).topic == "made-up loan closing"
+    assert len(server["seen"]) == 3
+    assert llm.used() == ["qwen-test (company server)"]
+
+
+def test_server_down_is_not_swapped_for_the_slow_local_model(server, monkeypatch):
+    """auto mode: a failing server gives an error (the document is tried again in a later run);
+    after many failures in a row calls pause instead of waiting on the server each time."""
+    server["mode"] = "down"
+    monkeypatch.setattr(config, "AI_CONCURRENCY", 1)
+    monkeypatch.setattr(config, "AI_RETRIES", 3)
+    for _ in range(3):
+        with pytest.raises(ollama_client.AIError, match="503"):
+            llm.ask("classify", "made-up text", ClassificationAnswer)
+    assert len(server["seen"]) == 9                     # 3 tries each
+    with pytest.raises(ollama_client.AIError, match="paused"):
+        llm.ask("classify", "made-up text", ClassificationAnswer)
+    assert len(server["seen"]) == 9
+
+
+def test_local_model_when_no_server_is_set_up(server, monkeypatch):
+    monkeypatch.setattr(config, "AI_BASE_URL", "")
+    llm.reset_used()
+    assert llm.ask("classify", "made-up text", ClassificationAnswer).topic == "local"
+    assert llm.used() == ["qwen3.5:9b (local)"]
+
+
+def test_calls_at_once_are_capped(server, monkeypatch):
+    server["mode"] = "slow"
+    monkeypatch.setattr(llm, "_in_flight", threading.BoundedSemaphore(3))
+    with ThreadPoolExecutor(10) as pool:
+        answers = list(pool.map(lambda _: llm.ask("classify", "made-up text", ClassificationAnswer), range(12)))
+    assert len(answers) == 12 and 1 < server["most"] <= 3
 
 
 def test_server_only_mode_reports_errors(server, monkeypatch):

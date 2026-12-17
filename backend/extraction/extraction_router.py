@@ -16,6 +16,10 @@ CONVERT = {"doc": "docx", "rtf": "docx"}
 IMAGE_KINDS = {"png", "jpg", "jpeg", "tiff", "tif", "bmp", "gif", "webp"}
 WEB_ARCHIVES = {"mht", "mhtml"}
 
+# What a flow can switch on or off (see backend/flows.py). The defaults read everything.
+DEFAULT_OPTIONS = {"max_pages": None, "ocr": True, "ocr_engine": None, "ocr_fallback": True,
+                   "convert": True, "retry_pdf": True}
+
 
 @dataclass
 class Extraction:
@@ -53,41 +57,43 @@ def _collect(result: Extraction, elements, page_numbers=None):
     result.pages = [{"page": n, "text": "\n".join(lines)} for n, lines in pages.items()]
 
 
-def _trim_pdf(path: Path, result: Extraction):
+def _trim_pdf(path: Path, result: Extraction, opts: dict):
     """Long PDFs: keep the first pages and the last, remembering the real page numbers."""
     from pypdf import PdfReader, PdfWriter
 
+    max_pages = opts["max_pages"] or config.MAX_PAGES
     reader = PdfReader(path)
     result.total_pages = len(reader.pages)
     for key, value in (reader.metadata or {}).items():
         result.metadata[str(key).lstrip("/")] = str(value)[:200]
-    if result.total_pages <= config.MAX_PAGES:
+    if result.total_pages <= max_pages:
         return path, None
-    numbers = list(range(1, config.MAX_PAGES)) + [result.total_pages]
+    numbers = list(range(1, max_pages)) + [result.total_pages]
     writer = PdfWriter()
     for n in numbers:
         writer.add_page(reader.pages[n - 1])
     short = path.with_name("short.pdf")
     writer.write(short)
-    result.metadata["pages_read"] = f"1-{config.MAX_PAGES - 1} and {result.total_pages}"
+    result.metadata["pages_read"] = f"1-{max_pages - 1} and {result.total_pages}"
     return short, numbers
 
 
-def _read_pdf(source: Path, result: Extraction, numbers=None):
-    """Native text first; OCR (PaddleOCR, then Tesseract) when the PDF is a scan."""
+def _read_pdf(source: Path, result: Extraction, opts: dict, numbers=None):
+    """Native text first; OCR (PaddleOCR, then Tesseract) when the PDF is a scan and OCR is on."""
     _collect(result, partition_native(source, "pdf"), numbers)
-    if not is_readable(result.text):
-        elements, method, score = ocr_pdf(source)
+    if not is_readable(result.text) and opts["ocr"]:
+        elements, method, score = ocr_pdf(source, opts["ocr_engine"], opts["ocr_fallback"])
         result.method, result.tables = f"{result.method}+{method}" if "+" in result.method else method, []
         if score is not None:
             result.metadata["ocr_confidence"] = score
         _collect(result, elements, numbers)
 
 
-def _primary(path: Path, kind: str, result: Extraction):
+def _primary(path: Path, kind: str, result: Extraction, opts: dict):
     """Reader chain. Unstructured first, fallback readers for what it cannot read."""
     if kind in IMAGE_KINDS:
-        elements, result.method, score = ocr_image(path)
+        elements, result.method, score = ocr_image(path, opts["ocr_engine"], opts["ocr_fallback"],
+                                                   opts["max_pages"] or 0)
         if score is not None:
             result.metadata["ocr_confidence"] = score
         _collect(result, elements)
@@ -95,18 +101,18 @@ def _primary(path: Path, kind: str, result: Extraction):
         result.method = "libreoffice+unstructured"
         _collect(result, partition_native(convert(path, CONVERT[kind]), CONVERT[kind]))
     elif kind == "pdf":
-        source, numbers = _trim_pdf(path, result)
+        source, numbers = _trim_pdf(path, result, opts)
         result.method = "unstructured"
-        _read_pdf(source, result, numbers)
+        _read_pdf(source, result, opts, numbers)
     elif kind in WEB_ARCHIVES:
         page = fallback.mht_to_html(path)
         result.method = "mht+unstructured"
         _collect(result, partition_native(page, "html" if page.suffix == ".html" else "txt"))
     elif kind in fallback.LIBREOFFICE_TO_PDF:
         pdf = fallback.to_pdf(path)
-        source, numbers = _trim_pdf(pdf, result)
+        source, numbers = _trim_pdf(pdf, result, opts)
         result.method = "libreoffice-pdf+unstructured"
-        _read_pdf(source, result, numbers)
+        _read_pdf(source, result, opts, numbers)
     elif kind in TEXT_KINDS:
         result.method = "unstructured"
         _collect(result, partition_native(path, kind))
@@ -115,15 +121,15 @@ def _primary(path: Path, kind: str, result: Extraction):
         _collect(result, partition_native(path, "txt"))
 
 
-def _second_try(path: Path, kind: str, result: Extraction) -> bool:
+def _second_try(path: Path, kind: str, result: Extraction, opts: dict) -> bool:
     """When the first reader fails or finds no text: LibreOffice to PDF for documents, tag
     stripping for web pages. Returns True if a fallback was tried."""
     result.tables = []
-    if kind in ("docx", "xlsx", "xls", "doc", "rtf"):
+    if kind in ("docx", "xlsx", "xls", "doc", "rtf") and opts["convert"] and opts["retry_pdf"]:
         pdf = fallback.to_pdf(path)
-        source, numbers = _trim_pdf(pdf, result)
+        source, numbers = _trim_pdf(pdf, result, opts)
         result.method = "fallback:libreoffice-pdf"
-        _read_pdf(source, result, numbers)
+        _read_pdf(source, result, opts, numbers)
         return True
     if kind in ("htm", "html"):
         result.method = "fallback:plain-text"
@@ -132,24 +138,32 @@ def _second_try(path: Path, kind: str, result: Extraction) -> bool:
     return False
 
 
-def extract(name: str, data: bytes) -> Extraction:
+def extract(name: str, data: bytes, options: dict | None = None) -> Extraction:
+    """options: what the flow switched on (DEFAULT_OPTIONS keys); None reads with every reader."""
+    opts = {**DEFAULT_OPTIONS, **(options or {})}
     result = Extraction(extension(name), detect(name, data))
     kind = result.detected_type
     known = TEXT_KINDS | IMAGE_KINDS | set(CONVERT) | WEB_ARCHIVES | fallback.LIBREOFFICE_TO_PDF
     if kind not in known and not fallback.looks_like_text(data):
         result.status, result.error = "unsupported", f"No reader for .{kind[:10] or 'unknown'} files"
         return result
+    if kind in IMAGE_KINDS and not opts["ocr"]:
+        result.status, result.error = "unsupported", "Pictures need the OCR step, which is not in this flow"
+        return result
+    if (kind in CONVERT or kind in fallback.LIBREOFFICE_TO_PDF) and not opts["convert"]:
+        result.status, result.error = "unsupported", "This format needs the Convert old formats step, which is not in this flow"
+        return result
     with tempfile.TemporaryDirectory(dir=config.DATA / "temp") as folder:
         path = Path(folder) / f"file.{kind if kind in known else 'txt'}"
         path.write_bytes(data)
         error = None
         try:
-            _primary(path, kind, result)
+            _primary(path, kind, result, opts)
         except Exception as exc:
             error = f"Could not read: {type(exc).__name__}"
         if error or not is_readable(result.text):
             try:
-                if _second_try(path, kind, result):
+                if _second_try(path, kind, result, opts):
                     error = None
             except Exception:
                 pass
@@ -157,5 +171,6 @@ def extract(name: str, data: bytes) -> Extraction:
             result.status, result.error = "failed", error
             return result
     if not is_readable(result.text):
-        result.status, result.error = "no_text", "Too little readable text, even after OCR where possible"
+        result.status, result.error = "no_text", ("Too little readable text, even after OCR where possible"
+                                                  if opts["ocr"] else "Too little readable text; the OCR step is not in this flow")
     return result

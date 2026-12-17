@@ -1,7 +1,8 @@
 """Stage A: what kind of document is it?"""
 from backend import config
 from backend.ai.llm import ask
-from backend.validation.schema_validator import TYPES, ClassificationAnswer
+from backend.ai.taxonomy import prompt_catalog
+from backend.validation.schema_validator import ClassificationAnswer
 
 
 def excerpt(pages: list, limit: int = 0) -> tuple[str, bool]:
@@ -14,11 +15,18 @@ def excerpt(pages: list, limit: int = 0) -> tuple[str, bool]:
     return "\n".join(h + t[:share] for h, t in blocks)[:limit], True
 
 
-def classify_document(text: str) -> ClassificationAnswer:
+TYPE_TEXT = (
+    "Name the document with a group and a type. document_group: exactly one group name from the list below "
+    "(Unknown if you cannot tell). document_type: the type inside that group, spelled exactly as in the list. "
+    "Only when no listed type fits, write a new short type name (2 to 5 words, no brackets) and still give "
+    "the closest group. Decide from the body of the document: a heading or title can be wrong, and a "
+    "document can mention other documents.\n"
+    f"Groups and types:\n{prompt_catalog()}\n")
+
+
+def classify_document(text: str, provider: str | None = None) -> ClassificationAnswer:
     instruction = (
-        "Decide the document type from the body of the document. A heading or title can be wrong, and a document "
-        "can mention other documents. Choose Unknown if unsure.\n"
-        f"Types: {'; '.join(TYPES)}\n"
+        TYPE_TEXT +
         "topic: what the document is about, under 12 words.\n"
         "evidence: up to 3 short phrases copied exactly from the document that show the type.")
-    return ask(instruction, text, ClassificationAnswer, 500)
+    return ask(instruction, text, ClassificationAnswer, 600, provider=provider)

@@ -4,10 +4,13 @@ Only the ZIP's table of contents and the files being processed are downloaded; t
 never stored on this computer. Each file's bytes stay in memory on this Mac and go only to the
 local readers and the local AI.
 
-One-time setup (see README, "Reading ZIPs from OneDrive"):
-  1. Register an app in Microsoft Entra (personal accounts, public client, Files.Read).
-  2. Put its id in .env as ONEDRIVE_CLIENT_ID.
-  3. python -m backend.archive.onedrive login
+Setup (see docs/onedrive-work-accounts.md):
+  1. Register an app in Microsoft Entra (public client, Microsoft Graph Files.Read).
+  2. Put its id in .env as ONEDRIVE_CLIENT_ID, and ONEDRIVE_AUTHORITY for the kind of account:
+       https://login.microsoftonline.com/organizations   work or school accounts (company OneDrive)
+       https://login.microsoftonline.com/consumers       personal Microsoft accounts
+       https://login.microsoftonline.com/common          both (the app must allow both)
+  3. python -m backend.archive.onedrive login      then  status  to see who is signed in
 
 Sources in OneDrive are written as  onedrive:/Folder/name.zip  or  onedrive:/Folder
 (path from the OneDrive root).
@@ -15,6 +18,7 @@ Sources in OneDrive are written as  onedrive:/Folder/name.zip  or  onedrive:/Fol
 import json
 import os
 import sys
+import threading
 import time
 from pathlib import Path
 from urllib.parse import quote
@@ -29,7 +33,27 @@ GRAPH = "https://graph.microsoft.com/v1.0"
 SCOPES = ["Files.Read"]
 AUTHORITY = os.getenv("ONEDRIVE_AUTHORITY", "https://login.microsoftonline.com/consumers")
 TOKEN_CACHE = config.DATA / "onedrive_token.json"   # sign-in token; data/ is never committed
-LOCAL_SYNC = Path.home() / "Library" / "CloudStorage" / "OneDrive-Personal"
+WORK = "consumers" not in AUTHORITY
+
+
+def _sync_folder() -> Path:
+    """Where the OneDrive app keeps its synced copy on this computer (used for links in the report).
+    ONEDRIVE_SYNC_FOLDER in .env wins; otherwise the usual place on a Mac or on Windows."""
+    if folder := os.getenv("ONEDRIVE_SYNC_FOLDER"):
+        return Path(folder).expanduser()
+    if os.name == "nt":
+        found = os.getenv("OneDriveCommercial" if WORK else "OneDriveConsumer") or os.getenv("OneDrive")
+        if found:
+            return Path(found)
+    cloud = Path.home() / "Library" / "CloudStorage"
+    if WORK and cloud.is_dir():       # a work OneDrive syncs to OneDrive-<company name>
+        business = sorted(p for p in cloud.glob("OneDrive-*") if p.name != "OneDrive-Personal")
+        if business:
+            return business[0]
+    return cloud / "OneDrive-Personal"
+
+
+LOCAL_SYNC = _sync_folder()
 
 
 class OneDriveError(Exception):
@@ -83,25 +107,61 @@ def _save(cache):
 
 def login() -> None:
     app, cache = _app()
+    for account in app.get_accounts():          # one account at a time: forget an earlier sign-in
+        app.remove_account(account)
+    kind = {"consumers": "a personal Microsoft account", "organizations": "your work or school account"}
+    wanted = next((v for k, v in kind.items() if k in AUTHORITY), "the Microsoft account that holds the files")
+    print(f"Sign in with {wanted}.", flush=True)
     flow = app.initiate_device_flow(scopes=SCOPES)
     if "user_code" not in flow:
         raise OneDriveError(flow.get("error_description", "Could not start sign-in"))
     print(flow["message"], flush=True)          # "go to https://microsoft.com/devicelogin and enter …"
     result = app.acquire_token_by_device_flow(flow)
     if "access_token" not in result:
-        raise OneDriveError(result.get("error_description", "Sign-in failed"))
+        raise OneDriveError(_sign_in_problem(result))
     _save(cache)
     print("Signed in. The token is kept in", TOKEN_CACHE, flush=True)
+    who = status()
+    print(f"OneDrive of {who['owner']} ({who['kind']})", flush=True)
+
+
+def _sign_in_problem(result: dict) -> str:
+    """Plain words for the usual reasons a company account cannot sign in."""
+    text = result.get("error_description", "") or ""
+    if "AADSTS65001" in text or "AADSTS90094" in text or "admin" in text.lower() and "consent" in text.lower():
+        return ("Your organization's IT admin must approve HomDocIQ first "
+                "(see docs/onedrive-work-accounts.md, 'Approving the app').")
+    if "AADSTS50020" in text or "AADSTS500200" in text:
+        return "That account type is not allowed by ONEDRIVE_AUTHORITY in .env. Check which account you used."
+    if "AADSTS7000218" in text:
+        return ("The app does not allow this kind of sign-in yet: in Entra, App registrations > HomDocIQ > "
+                "Authentication, set 'Allow public client flows' to Yes and save, then sign in again.")
+    if "AADSTS700016" in text:
+        return "ONEDRIVE_CLIENT_ID is not an app this organization can use. Check the id, and that the app allows other organizations."
+    return text.split("\n")[0] or "Sign-in failed"
+
+
+def status() -> dict:
+    """Whose OneDrive is signed in, and whether it is a work or personal one."""
+    drive = _graph(f"{GRAPH}/me/drive?select=driveType,owner")
+    owner = (drive.get("owner") or {}).get("user") or {}
+    kind = "personal OneDrive" if drive.get("driveType") == "personal" else "work OneDrive"
+    return {"owner": owner.get("displayName") or "unknown", "kind": kind, "work": kind == "work OneDrive"}
+
+
+_token_lock = threading.Lock()      # several download threads; one refresh and one cache write at a time
 
 
 def _token() -> str:
-    app, cache = _app()
-    accounts = app.get_accounts()
-    result = app.acquire_token_silent(SCOPES, account=accounts[0]) if accounts else None
-    if not result or "access_token" not in result:
-        raise OneDriveSignInError("Not signed in to OneDrive: run  python -m backend.archive.onedrive login")
-    _save(cache)
-    return result["access_token"]
+    with _token_lock:
+        app, cache = _app()
+        accounts = app.get_accounts()
+        result = app.acquire_token_silent(SCOPES, account=accounts[0]) if accounts else None
+        if not result or "access_token" not in result:
+            raise OneDriveSignInError("Not signed in to OneDrive (or ONEDRIVE_AUTHORITY changed since): "
+                                      "run  python -m backend.archive.onedrive login")
+        _save(cache)
+        return result["access_token"]
 
 
 def _graph(url: str, retries: int = 4) -> dict:
@@ -235,6 +295,11 @@ def open_archive(location: str):
 def _main(argv):
     if argv[:1] == ["login"]:
         login()
+    elif argv[:1] == ["status"]:
+        who = status()
+        print(f"Signed in: OneDrive of {who['owner']} ({who['kind']})")
+        print(f"Synced copy on this computer, for report links: {LOCAL_SYNC}"
+              f"{'' if LOCAL_SYNC.is_dir() else ' (not found; links open OneDrive on the web)'}")
     elif argv[:1] == ["list"]:
         for z in list_zips(argv[1] if len(argv) > 1 else ""):
             print(f"{z['size'] / 2**30:8.2f} GB  {z['location']}")

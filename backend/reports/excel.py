@@ -1,4 +1,4 @@
-"""Excel report with four sheets, built from the database."""
+"""Excel report, built from the database."""
 import os
 from pathlib import Path, PurePosixPath
 
@@ -9,6 +9,7 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from sqlalchemy import select
 
 from backend import config
+from backend.ai import taxonomy
 from backend.database.models import Archive, Document
 
 
@@ -97,13 +98,19 @@ def _folder_location(archive_location: str, folder: Path, inner_path: str,
     return text, web_folder or (folder.as_uri() if folder.is_dir() else target.parent.as_uri())
 
 
-def build_report(Session, target) -> None:
+def build_report(Session, target, archive_ids: list[int] | None = None) -> None:
     """One sheet, seven columns: ID, File name, Location, Document classification,
-    Confidence score, Summary, Status."""
+    Confidence score, Summary, Status. archive_ids: only those archives' files (default all)."""
     with Session() as db:
         archives = {a.id: a for a in db.scalars(select(Archive))}
-        docs = list(db.scalars(select(Document).order_by(Document.identifier)))
-    by_id = {d.identifier: d for d in docs}
+        query = select(Document).order_by(Document.identifier)
+        if archive_ids is not None:
+            query = query.where(Document.archive_id.in_(archive_ids))
+        docs = list(db.scalars(query))
+        by_id = {d.identifier: d for d in docs}
+        firsts = {d.duplicate_of for d in docs if d.duplicate_of and d.duplicate_of not in by_id}
+        if firsts:      # a duplicate of a file from another source shows that file's results
+            by_id.update({d.identifier: d for d in db.scalars(select(Document).where(Document.identifier.in_(firsts)))})
     wb = Workbook()
     wb.remove(wb.active)
 
@@ -113,12 +120,12 @@ def build_report(Session, target) -> None:
     def row(d):
         src = by_id.get(d.duplicate_of, d)  # a duplicate shows the results of the first copy
         return [d.identifier, PurePosixPath(d.path).name, places[d.identifier][0],
-                src.doc_type or "Unknown", src.confidence or "", src.summary or "Not generated",
+                taxonomy.display_label(src.doc_type), src.confidence or "", src.summary or "Not generated",
                 STATUS_TEXT.get(d.status, d.status)]
 
     _sheet(wb, "Document Details",
            ["ID", "File name", "Location", "Document classification", "Confidence score", "Summary", "Status"],
-           (row(d) for d in docs), [14, 36, 60, 30, 12, 80, 16])
+           (row(d) for d in docs), [14, 36, 60, 44, 12, 80, 16])
     ws = wb["Document Details"]
     for r, d in enumerate(docs, start=2):
         cell = ws.cell(row=r, column=3)

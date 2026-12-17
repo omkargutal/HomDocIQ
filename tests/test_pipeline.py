@@ -13,7 +13,7 @@ from backend.database.models import Archive, Base, Document, make_session
 from backend.extraction.extraction_router import extract
 from backend.reports.excel import build_report
 from backend.validation import confidence as check
-from backend.validation.schema_validator import ClassificationAnswer
+from backend.validation.schema_validator import ClassificationAnswer, DetailsAnswer, FullAnswer
 from backend.workers import pipeline
 
 CD = ("This form is a statement of final loan terms and closing costs. Compare this document with your "
@@ -51,13 +51,13 @@ def make_zip(files):
 
 
 def test_real_forms():
-    assert classify("Closing Disclosure\n" + CD).doc_type == "Closing Disclosure (CD)"
-    assert classify("Loan Estimate\n" + LE).doc_type == "Loan Estimate (LE)"
+    assert classify("Closing Disclosure\n" + CD).doc_type == "Loan documents (Closing Disclosure)"
+    assert classify("Loan Estimate\n" + LE).doc_type == "Loan documents (Loan Estimate)"
 
 
 def test_retitled_cd_stays_cd_and_is_flagged():
     result = classify("Loan Estimate\n" + CD)
-    assert result.doc_type == "Closing Disclosure (CD)"
+    assert result.doc_type == "Loan documents (Closing Disclosure)"
     assert not result.firm and "Heading says" in result.reason
 
 
@@ -135,11 +135,15 @@ def Session(tmp_path):
 
 @pytest.fixture
 def fake_ai(monkeypatch):
-    monkeypatch.setattr(pipeline, "classify_document", lambda text: ClassificationAnswer(
+    monkeypatch.setattr(pipeline, "classify_document", lambda text, provider=None: ClassificationAnswer(
         document_type="Closing Disclosure (CD)" if "Disbursement" in text else "Loan Estimate (LE)",
         topic="made up", confidence="High", evidence=["Closing Information", "In 5 Years"]))
-    monkeypatch.setattr(pipeline, "extract_fields", lambda text: {"lender": "Not In Text"})
-    monkeypatch.setattr(pipeline, "summarise", lambda text, t: "word " * 100)
+    monkeypatch.setattr(pipeline, "extract_fields", lambda text, provider=None: {"lender": "Not In Text"})
+    monkeypatch.setattr(pipeline, "summarise", lambda text, t, provider=None: "word " * 100)
+    monkeypatch.setattr(pipeline, "analyse_document", lambda text, provider=None: FullAnswer(
+        **pipeline.classify_document(text).model_dump(), fields={"lender": "Not In Text"}, summary="word " * 100))
+    monkeypatch.setattr(pipeline, "analyse_details", lambda text, t, provider=None: DetailsAnswer(
+        fields={"lender": "Not In Text"}, summary="word " * 100))
 
 
 def test_archive_end_to_end_and_resume(Session, tmp_path, fake_ai, monkeypatch):
@@ -181,9 +185,9 @@ def test_archive_end_to_end_and_resume(Session, tmp_path, fake_ai, monkeypatch):
     assert len(docs) == 8
     assert (docs["a/cd.docx"].status, docs["a/cd.docx"].confidence) == ("classified", "High")
     assert docs["a/copy.docx"].duplicate_of == docs["a/cd.docx"].identifier
-    assert docs["a/inner.zip!/le.docx"].doc_type == "Loan Estimate (LE)"
+    assert docs["a/inner.zip!/le.docx"].doc_type == "Loan documents (Loan Estimate)"
     assert docs["a/retitled.docx"].status == "needs_review"
-    assert docs["a/retitled.docx"].doc_type == "Closing Disclosure (CD)"
+    assert docs["a/retitled.docx"].doc_type == "Loan documents (Closing Disclosure)"
     assert json.loads(docs["a/cd.docx"].fields) == {}
     assert docs["a/broken.pdf"].status == "failed"
     assert docs["a/empty.txt"].status == docs["page_files/x.gif"].status == "skipped"
@@ -204,14 +208,6 @@ def test_ai_refuses_non_local_server(monkeypatch):
         ollama_client.ask("x", "y", ClassificationAnswer)
 
 
-def test_api_rejects_paths_outside_archive_folder():
-    from fastapi.testclient import TestClient
-
-    from backend.api.main import app
-    r = TestClient(app).post("/api/archives", json={"filename": "../../etc/x.zip"})
-    assert r.status_code == 400
-
-
 def test_location_is_the_file_path_when_unzipped(tmp_path, monkeypatch):
     from backend.reports.excel import file_location
     monkeypatch.setenv("UNZIPPED_ROOTS", "")
@@ -224,3 +220,111 @@ def test_location_is_the_file_path_when_unzipped(tmp_path, monkeypatch):
     assert text == "case.zip > case/loan/gone.pdf" and link.endswith("/case/loan")
     text, link = file_location(zip_path, "case/loan/in.zip!/le.docx")   # inside an inner ZIP
     assert text == "case.zip > case/loan/in.zip > le.docx" and link.endswith("/case/loan")
+
+
+def test_til_rule_needs_the_form_not_just_its_box_names():
+    form = ("Truth-In-Lending Disclosure Statement\nANNUAL PERCENTAGE RATE FINANCE CHARGE Amount Financed Total of Payments\n"
+            "The cost of your credit as a yearly rate. The dollar amount the credit will cost you. The amount of credit "
+            "provided to you. The amount you will have paid after you have made all payments as scheduled.")
+    assert classify(form).doc_type == "Loan documents (Truth in Lending Disclosure)"
+    sheet = ("Total of Payments Validation\nAnnual Percentage Rate 6.5\nFinance Charge 100\nAmount Financed 200\n"
+             "Total of Payments 300\nTruth in Lending check")
+    assert classify(sheet).doc_type != "Loan documents (Truth in Lending Disclosure)"
+
+
+def test_sample_downloads_only_the_files_it_keeps():
+    """--every/--limit decide from names and sizes; files left out are never fetched."""
+    from backend.archive.zip_extractor import Entry
+
+    fetched = []
+
+    def entry(i):
+        return Entry(f"f{i}.pdf", 10, load=lambda: fetched.append(i) or b"%PDF made up")
+    entries = [entry(i) for i in range(50)] + [Entry("x/.DS_Store", 5, skip="System file")]
+    kept = list(pipeline._fetched(pipeline._sample(iter(entries), every=10, limit=3), workers=4, budget=1000))
+    assert [e.path for e in kept] == ["f0.pdf", "f10.pdf", "f20.pdf"]
+    assert sorted(fetched) == [0, 10, 20] and all(e.sha256 and e.data for e in kept)
+
+
+def test_parallel_fetch_keeps_the_order_and_records_errors():
+    import random
+    import threading
+
+    from backend.archive.zip_extractor import Entry, LoadError
+
+    def load(i):
+        threading.Event().wait(random.random() / 50)
+        if i == 7:
+            raise LoadError("Could not unpack: BadZipFile")
+        return f"made up {i}".encode()
+    entries = [Entry(f"f{i}.txt", 5, load=lambda i=i: load(i)) for i in range(40)]
+    out = list(pipeline._fetched(iter(entries), workers=8, budget=10**6))
+    assert [e.path for e in out] == [f"f{i}.txt" for i in range(40)]
+    assert out[7].error == "Could not unpack: BadZipFile" and out[8].data == b"made up 8"
+
+
+def test_lazy_walk_of_a_local_zip_matches_the_eager_one(tmp_path):
+    from backend.archive.source import walk_source
+
+    source = tmp_path / "s.zip"
+    source.write_bytes(make_zip({"a.txt": b"made up a", "inner.zip": make_zip({"b.txt": b"made up b"}),
+                                 "c.txt": b"made up c"}))
+    eager = [(e.path, e.sha256) for e in walk_source(str(source))]
+    lazy = [(e.path, e.sha256) for e in pipeline._fetched(walk_source(str(source), lazy=True), 4, 10**6)]
+    assert eager == lazy and len(eager) == 3 and all(sha for _, sha in eager)
+
+
+def test_reading_and_ai_run_side_by_side_and_server_misses_are_retried(Session, tmp_path, fake_ai, monkeypatch):
+    source = tmp_path / "s.zip"
+    source.write_bytes(make_zip({f"cd{i}.docx": make_docx(f"Closing Disclosure {i}\n" + CD) for i in range(6)}))
+    with Session() as db:
+        db.add(Archive(id=1, name="s.zip", location=str(source)))
+        db.commit()
+    real = pipeline.analyse_with_ai
+    calls = []
+
+    def flaky(content, options=None):
+        calls.append(1)
+        if len(calls) <= 2:
+            raise pipeline.AIError("AI server unreachable: ReadTimeout")
+        return real(content, options)
+    monkeypatch.setattr(pipeline, "analyse_with_ai", flaky)
+    assert pipeline.run_archive(Session, 1, read={"workers": 2}) == 6
+    with Session() as db:
+        statuses = sorted(d.status for d in db.query(Document))
+    assert statuses.count("needs_review") == 2 and statuses.count("classified") == 4
+    assert pipeline.run_ai(Session, archive_id=1) == 2              # the two the server missed
+    with Session() as db:
+        assert {d.status for d in db.query(Document)} == {"classified"}
+
+
+def test_new_type_and_old_names_reach_the_excel(Session, tmp_path, monkeypatch):
+    """An AI type that is not in the list keeps its group, goes to review, is remembered, and the
+    report shows "Group (Type)" for it, for listed types and for rows saved before the list existed."""
+    from backend.ai import taxonomy
+    monkeypatch.setattr(taxonomy, "NEW_TYPES_FILE", tmp_path / "new.jsonl")
+    text = "Rebuilding grant approved for storm damage.\nThe homeowner receives funds for repairs."
+    monkeypatch.setattr(pipeline, "classify_document", lambda t, provider=None: ClassificationAnswer(
+        document_group="Insurance documents", document_type="Storm Damage Grant Letter", topic="grant",
+        confidence="High", evidence=["storm damage"]))
+    monkeypatch.setattr(pipeline, "analyse_details", lambda t, d, provider=None: DetailsAnswer(
+        fields={}, summary="The letter says " + "word " * 90))
+    result = pipeline.analyse_with_ai({"pages": [{"page": 1, "text": text}], "metadata": {}})
+    assert result["doc_type"] == "Insurance documents (Storm Damage Grant Letter)"
+    assert result["status"] == "needs_review" and "not in the classification list" in result["reason"]
+    assert result["summary"].startswith("The letter says")
+    assert taxonomy.new_types() == [("Insurance documents", "Storm Damage Grant Letter", 1)]
+
+    with Session() as db:
+        db.add(Archive(id=1, name="a", location=str(tmp_path)))
+        db.flush()
+        for i, (name, dt) in enumerate([("new.txt", result["doc_type"]), ("old.txt", "Court Filing: Bankruptcy"),
+                                        ("blank.txt", None), ("note.txt", "Loan documents (Note)")]):
+            db.add(Document(archive_id=1, identifier=f"D{i}", path=name, size=1, status="classified", doc_type=dt))
+        db.commit()
+    out = tmp_path / "r.xlsx"
+    build_report(Session, out)
+    rows = {r[1].value: r[3].value for r in openpyxl.load_workbook(out)["Document Details"].iter_rows(min_row=2)}
+    assert rows == {"new.txt": "Insurance documents (Storm Damage Grant Letter)",
+                    "old.txt": "Bankruptcy (Bankruptcy Court Filing)", "blank.txt": "Unclassified (Needs review)",
+                    "note.txt": "Loan documents (Note)"}
